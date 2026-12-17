@@ -1,0 +1,4 @@
+[submodule "dependencies/diligent"]
+	path = dependencies/diligent
+	url = https://github.com/DiligentGraphics/DiligentEngine.git
+	shallow = true

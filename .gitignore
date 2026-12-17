@@ -1,0 +1,65 @@
+# Build directories
+build/
+out/
+cmake-build-*/
+*-Static/
+*-Shared/
+
+# CMake artifacts (in case of accidental in-source configure)
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+cmake_install.cmake
+install_manifest.txt
+CTestTestfile.cmake
+Makefile
+*.ninja
+.ninja_deps
+.ninja_log
+
+# Clangd / LSP
+compile_commands.json
+.cache/
+
+# Compiled object files & libraries
+*.o
+*.obj
+*.lo
+*.ko
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.out
+*.app
+*.pdb
+*.ilk
+*.exp
+*.idb
+*.d
+
+# Precompiled headers
+*.gch
+*.pch
+
+# Visual Studio / IDEs / Editors
+.vs/
+.vscode/
+.idea/
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.suo
+*.user
+*.userosscache
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
