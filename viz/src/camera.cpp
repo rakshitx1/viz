@@ -1,4 +1,6 @@
 #include "viz/camera.hpp"
+#include "viz/ui.hpp"
+#include "viz/window.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -17,6 +19,21 @@ void Camera2D::pan(Vec2 screen_delta, int viewport_w, int viewport_h) {
 void Camera2D::zoom(float factor) {
     if (factor > 0.0f) {
         view_height = std::clamp(view_height * factor, 0.01f, 10000.0f);
+    }
+}
+
+void Camera2D::handle_input(const Window& window) {
+    if (ui::want_capture_mouse()) {
+        return;
+    }
+    const Vec2  delta  = window.mouse_delta();
+    const float scroll = window.scroll_delta();
+
+    if (window.mouse_down(MouseButton::Left) || window.mouse_down(MouseButton::Right)) {
+        pan(delta, window.width(), window.height());
+    }
+    if (scroll != 0.0f) {
+        zoom(scroll > 0.0f ? 0.9f : 1.1f);
     }
 }
 
@@ -44,6 +61,24 @@ void Camera3D::pan(float dx, float dy) {
 void Camera3D::zoom(float factor) {
     if (factor > 0.0f) {
         distance = std::clamp(distance * factor, 0.1f, 1000.0f);
+    }
+}
+
+void Camera3D::handle_input(const Window& window) {
+    if (ui::want_capture_mouse()) {
+        return;
+    }
+    const Vec2  delta  = window.mouse_delta();
+    const float scroll = window.scroll_delta();
+
+    if (window.mouse_down(MouseButton::Left)) {
+        orbit(delta.x * 0.006f, delta.y * 0.006f);
+    }
+    if (window.mouse_down(MouseButton::Right) || window.mouse_down(MouseButton::Middle)) {
+        pan(delta.x, delta.y);
+    }
+    if (scroll != 0.0f) {
+        zoom(scroll > 0.0f ? 0.9f : 1.1f);
     }
 }
 

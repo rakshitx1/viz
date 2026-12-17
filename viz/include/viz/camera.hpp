@@ -4,12 +4,15 @@
 
 namespace viz {
 
+class Window;
+
 struct Camera2D {
     Vec2  center      = {0.0f, 0.0f};
     float view_height = 10.0f; // world units visible vertically
 
     void pan(Vec2 screen_delta, int viewport_w, int viewport_h);
     void zoom(float factor);
+    void handle_input(const Window& window);
 };
 
 struct Camera3D {
@@ -24,6 +27,7 @@ struct Camera3D {
     void orbit(float delta_yaw, float delta_pitch);
     void pan(float dx, float dy);
     void zoom(float factor);
+    void handle_input(const Window& window);
 };
 
 } // namespace viz

@@ -8,11 +8,11 @@ include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
 # Define library sources and headers
-file(GLOB_RECURSE VIZ_SOURCES
+file(GLOB_RECURSE VIZ_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
 )
-file(GLOB_RECURSE VIZ_HEADERS
+file(GLOB_RECURSE VIZ_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h"

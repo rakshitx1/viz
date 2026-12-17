@@ -1,0 +1,23 @@
+#pragma once
+
+#include "viz/types.hpp"
+
+namespace viz::ui {
+
+bool begin(const char* title);
+void end();
+
+void text(const char* fmt, ...);
+void separator();
+bool button(const char* label);
+bool checkbox(const char* label, bool* value);
+bool slider_float(const char* label, float* value, float min_val, float max_val);
+bool slider_int(const char* label, int* value, int min_val, int max_val);
+bool color_edit(const char* label, Color* color);
+
+void set_font_scale(float scale);
+
+bool want_capture_mouse();
+bool want_capture_keyboard();
+
+} // namespace viz::ui
