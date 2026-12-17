@@ -321,9 +321,14 @@ Window& Window::operator=(Window&&) noexcept = default;
 
 bool Window::poll_events() {
     m_impl->prev_keys    = m_impl->cur_keys;
+    m_impl->prev_mouse   = m_impl->cur_mouse;
     m_impl->scroll_accum = 0.0f;
     glfwPollEvents();
     m_impl->scroll_delta = m_impl->scroll_accum;
+
+    for (std::size_t i = 0; i < m_impl->cur_mouse.size(); ++i) {
+        m_impl->cur_mouse[i] = (glfwGetMouseButton(m_impl->handle, static_cast<int>(i)) == GLFW_PRESS);
+    }
 
     for (std::size_t i = 0; i < static_cast<std::size_t>(Key::Count); ++i) {
         const int gk = to_glfw_key(static_cast<Key>(i));
@@ -442,7 +447,19 @@ Vec2 Window::mouse_delta() const { return m_impl->mouse_delta; }
 float Window::scroll_delta() const { return m_impl->scroll_delta; }
 
 bool Window::mouse_down(MouseButton button) const {
-    return glfwGetMouseButton(m_impl->handle, static_cast<int>(button)) == GLFW_PRESS;
+    const auto idx = static_cast<std::size_t>(button);
+    if (idx >= m_impl->cur_mouse.size()) {
+        return false;
+    }
+    return m_impl->cur_mouse[idx];
+}
+
+bool Window::mouse_pressed(MouseButton button) const {
+    const auto idx = static_cast<std::size_t>(button);
+    if (idx >= m_impl->cur_mouse.size()) {
+        return false;
+    }
+    return m_impl->cur_mouse[idx] && !m_impl->prev_mouse[idx];
 }
 
 bool Window::key_down(Key key) const {

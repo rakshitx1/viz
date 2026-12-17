@@ -54,4 +54,14 @@ struct Vec3 {
     float z = 0.0f;
 };
 
+struct Ray3 {
+    Vec3 origin = {0.0f, 0.0f, 0.0f};
+    Vec3 dir    = {0.0f, 0.0f, -1.0f};
+
+    bool intersect_plane(Vec3 plane_point, Vec3 plane_normal, Vec3& out_hit) const;
+    bool intersect_y_plane(float y, Vec3& out_hit) const;
+    bool intersect_box(Vec3 min_pt, Vec3 max_pt, float& out_t) const;
+    bool intersect_sphere(Vec3 center, float radius, float& out_t) const;
+};
+
 } // namespace viz

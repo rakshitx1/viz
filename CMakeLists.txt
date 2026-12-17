@@ -9,6 +9,9 @@ endif()
 
 project(Viz VERSION 26.12.1 LANGUAGES CXX C)
 
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
 # Use mold or lld if available (much faster than GNU ld)
 find_program(MOLD_LINKER mold)
 find_program(LLD_LINKER ld.lld)
@@ -20,13 +23,10 @@ elseif(LLD_LINKER)
     message(STATUS "Using linker: ${LLD_LINKER}")
 endif()
 
-# Set C++ Standard
+# Set C++ and C Standards
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
-# Set C Standard
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
@@ -43,19 +43,16 @@ else()
     message(WARNING "Clang not found. Unable to determine version.")
 endif()
 
-# Print the C++ and C standard versions
 message(STATUS "Using C++ standard version ${CMAKE_CXX_STANDARD}")
 message(STATUS "Using C standard version ${CMAKE_C_STANDARD}")
 
-# Set the build type
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "" FORCE)
 endif()
 
-# Required so static Diligent libraries can be linked into shared libViz.so
+# Required so static dependencies can be linked into shared libViz.so / libVizSmt.so
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-# Set the output directories
 if(BUILD_SHARED_LIBS)
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${CMAKE_BUILD_TYPE}-Shared/)
     set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${CMAKE_BUILD_TYPE}-Shared/)
@@ -66,24 +63,25 @@ else()
     set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${CMAKE_BUILD_TYPE}-Static/)
 endif()
 
-# Diligent build configuration.
-set(DILIGENT_BUILD_TOOLS ON CACHE BOOL "" FORCE)
-set(DILIGENT_BUILD_FX ON CACHE BOOL "" FORCE)
-set(DILIGENT_BUILD_SAMPLES OFF CACHE BOOL "" FORCE)
-set(DILIGENT_BUILD_DOCS OFF CACHE BOOL "" FORCE)
-
-# Options
+# Component options
+option(VIZ_BUILD_RENDERER "Build Viz 2D/3D visualization library (Viz::Viz)" ON)
+option(VIZ_BUILD_SMT      "Build Viz SMT/SAT solver library (Viz::Smt)" ON)
 option(VIZ_BUILD_EXAMPLES "Build Viz example/playground app" ON)
 
-# Include subdirectories
+if(VIZ_BUILD_RENDERER)
+    set(DILIGENT_BUILD_TOOLS ON CACHE BOOL "" FORCE)
+    set(DILIGENT_BUILD_FX ON CACHE BOOL "" FORCE)
+    set(DILIGENT_BUILD_SAMPLES OFF CACHE BOOL "" FORCE)
+    set(DILIGENT_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+endif()
+
 add_subdirectory(dependencies)
 add_subdirectory(viz)
 
-if(VIZ_BUILD_EXAMPLES)
+if(VIZ_BUILD_EXAMPLES AND VIZ_BUILD_RENDERER)
     add_subdirectory(examples)
 endif()
 
-# Set common compile options
 function(set_common_compile_options target)
     target_compile_options(${target} PRIVATE
         $<$<CONFIG:DEBUG>:
@@ -120,8 +118,32 @@ function(set_common_compile_options target)
     )
 endfunction()
 
-set_common_compile_options(Viz)
+if(VIZ_BUILD_RENDERER)
+    set_common_compile_options(Viz)
+endif()
 
-if(VIZ_BUILD_EXAMPLES)
+if(VIZ_BUILD_SMT)
+    set_common_compile_options(VizSmt)
+endif()
+
+if(VIZ_BUILD_EXAMPLES AND VIZ_BUILD_RENDERER)
     set_common_compile_options(VizPlayground)
 endif()
+
+configure_package_config_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/VizConfig.cmake.in
+    ${CMAKE_CURRENT_BINARY_DIR}/VizConfig.cmake
+    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Viz
+)
+
+write_basic_package_version_file(
+    ${CMAKE_CURRENT_BINARY_DIR}/VizConfigVersion.cmake
+    VERSION ${PROJECT_VERSION}
+    COMPATIBILITY SameMajorVersion
+)
+
+install(FILES
+    ${CMAKE_CURRENT_BINARY_DIR}/VizConfig.cmake
+    ${CMAKE_CURRENT_BINARY_DIR}/VizConfigVersion.cmake
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Viz
+)

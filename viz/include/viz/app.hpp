@@ -39,6 +39,9 @@ public:
     void set_auto_camera(bool enabled);
     void reset_camera();
 
+    Vec2 mouse_world_2d() const;
+    Ray3 mouse_ray_3d() const;
+
     float dt() const { return m_window.dt(); }
     float elapsed() const { return m_elapsed; }
 

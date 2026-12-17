@@ -13,6 +13,8 @@ struct Camera2D {
     void pan(Vec2 screen_delta, int viewport_w, int viewport_h);
     void zoom(float factor);
     void handle_input(const Window& window);
+
+    Vec2 screen_to_world(Vec2 screen_pos, int viewport_w, int viewport_h) const;
 };
 
 struct Camera3D {
@@ -28,6 +30,8 @@ struct Camera3D {
     void pan(float dx, float dy);
     void zoom(float factor);
     void handle_input(const Window& window);
+
+    Ray3 screen_to_ray(Vec2 screen_pos, int viewport_w, int viewport_h) const;
 };
 
 } // namespace viz

@@ -6,12 +6,35 @@
 
 namespace viz::ui {
 
-bool begin(const char* title) {
-    return ImGui::Begin(title);
+bool begin(const char* title, bool auto_resize) {
+    const ImGuiWindowFlags flags = auto_resize ? ImGuiWindowFlags_AlwaysAutoResize : ImGuiWindowFlags_None;
+    return ImGui::Begin(title, nullptr, flags);
+}
+
+bool begin_overlay(const char* id, Vec2 pos) {
+    ImGui::SetNextWindowPos(ImVec2(pos.x, pos.y), ImGuiCond_Always);
+    const ImGuiWindowFlags flags =
+        ImGuiWindowFlags_NoTitleBar |
+        ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_AlwaysAutoResize |
+        ImGuiWindowFlags_NoSavedSettings;
+    return ImGui::Begin(id, nullptr, flags);
 }
 
 void end() {
     ImGui::End();
+}
+
+void set_next_window_pos(Vec2 pos, bool first_use_only) {
+    ImGui::SetNextWindowPos(
+        ImVec2(pos.x, pos.y),
+        first_use_only ? ImGuiCond_FirstUseEver : ImGuiCond_Always
+    );
+}
+
+void same_line() {
+    ImGui::SameLine();
 }
 
 void text(const char* fmt, ...) {

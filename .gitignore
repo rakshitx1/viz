@@ -62,3 +62,7 @@ compile_commands.json
 # OS files
 .DS_Store
 Thumbs.db
+
+# Z3
+*.z3-trace
+*.smt2~

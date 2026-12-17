@@ -47,6 +47,7 @@ public:
     Vec2  mouse_delta() const;
     float scroll_delta() const;
     bool  mouse_down(MouseButton button) const;
+    bool  mouse_pressed(MouseButton button) const;
 
     bool  key_down(Key key) const;
     bool  key_pressed(Key key) const;

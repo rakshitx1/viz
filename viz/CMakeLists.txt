@@ -1,112 +1,149 @@
-# Define minimum CMake version
 cmake_minimum_required(VERSION 3.20)
 
-# Define project and languages
 project(VizLib VERSION 26.12.1 LANGUAGES CXX)
 
 include(GNUInstallDirs)
-include(CMakePackageConfigHelpers)
 
-# Define library sources and headers
-file(GLOB_RECURSE VIZ_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
-)
-file(GLOB_RECURSE VIZ_HEADERS CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/include/*.hpp"
-)
+# --- Component 1: Viz::Viz (2D/3D Renderer) ---
+if(VIZ_BUILD_RENDERER)
+    set(VIZ_SOURCES
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/app.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/camera.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/renderer.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/ui.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/window.cpp"
+    )
+    set(VIZ_PRIVATE_HEADERS
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/window_impl.hpp"
+    )
+    set(VIZ_PUBLIC_HEADERS
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/viz/app.hpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/viz/camera.hpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/viz/renderer.hpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/viz/types.hpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/viz/ui.hpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/viz/viz.hpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/viz/window.hpp"
+    )
 
-# Create shared library (encapsulates Diligent internally)
-add_library(Viz SHARED ${VIZ_SOURCES} ${VIZ_HEADERS})
-add_library(Viz::Viz ALIAS Viz)
+    add_library(Viz SHARED ${VIZ_SOURCES} ${VIZ_PRIVATE_HEADERS} ${VIZ_PUBLIC_HEADERS})
+    add_library(Viz::Viz ALIAS Viz)
 
-# Set output directories
-set_target_properties(Viz PROPERTIES
-    VERSION ${PROJECT_VERSION}
-    ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_ARCHIVE_OUTPUT_DIRECTORY}/Viz/
-    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/Viz/
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Viz/
-)
+    set_target_properties(Viz PROPERTIES
+        VERSION ${PROJECT_VERSION}
+        ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_ARCHIVE_OUTPUT_DIRECTORY}/Viz/
+        LIBRARY_OUTPUT_DIRECTORY ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/Viz/
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Viz/
+    )
 
-# Include directories
-target_include_directories(Viz
-    PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
-    PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src
-)
+    target_include_directories(Viz
+        PUBLIC
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
 
-# Find packages
-find_package(Threads REQUIRED)
-find_package(glfw3 REQUIRED)
+    find_package(Threads REQUIRED)
+    find_package(glfw3 REQUIRED)
 
-# Define preprocessor definitions
-target_compile_definitions(Viz PRIVATE VIZ_PLATFORM_LINUX GLFW_INCLUDE_NONE)
+    target_compile_definitions(Viz PRIVATE VIZ_PLATFORM_LINUX GLFW_INCLUDE_NONE)
 
-# Link Diligent Engine and system libraries (kept strictly PRIVATE)
-target_link_libraries(Viz
-    PRIVATE
-        # Diligent Core
-        Diligent-BuildSettings
-        Diligent-Common
-        Diligent-GraphicsTools
-        Diligent-ShaderTools
-        Diligent-GraphicsEngineVk-static
-        Diligent-GraphicsEngineOpenGL-static
-        $<$<PLATFORM_ID:Windows>:Diligent-GraphicsEngineD3D12-static>
-        $<$<PLATFORM_ID:Windows>:Diligent-GraphicsEngineD3D11-static>
+    target_link_libraries(Viz
+        PRIVATE
+            # Diligent Core
+            Diligent-BuildSettings
+            Diligent-Common
+            Diligent-GraphicsTools
+            Diligent-ShaderTools
+            Diligent-GraphicsEngineVk-static
+            Diligent-GraphicsEngineOpenGL-static
+            $<$<PLATFORM_ID:Windows>:Diligent-GraphicsEngineD3D12-static>
+            $<$<PLATFORM_ID:Windows>:Diligent-GraphicsEngineD3D11-static>
 
-        # Diligent Tools & FX
-        Diligent-TextureLoader
-        Diligent-AssetLoader
-        Diligent-Imgui
-        DiligentFX
+            # Diligent Tools & FX
+            Diligent-TextureLoader
+            Diligent-AssetLoader
+            Diligent-Imgui
+            DiligentFX
 
-        # System
-        glfw
-        Threads::Threads
-        ${CMAKE_DL_LIBS}
-)
+            # System
+            glfw
+            Threads::Threads
+            ${CMAKE_DL_LIBS}
+    )
 
-# Set C++ standard
-target_compile_features(Viz PUBLIC cxx_std_17)
+    target_compile_features(Viz PUBLIC cxx_std_17)
 
-# Install rules
-install(TARGETS Viz
-    EXPORT VizTargets
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-)
+    install(TARGETS Viz
+        EXPORT VizRendererTargets
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
 
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
-    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-)
+    install(FILES ${VIZ_PUBLIC_HEADERS}
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/viz
+    )
 
-install(EXPORT VizTargets
-    FILE VizTargets.cmake
-    NAMESPACE Viz::
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Viz
-)
+    install(EXPORT VizRendererTargets
+        FILE VizRendererTargets.cmake
+        NAMESPACE Viz::
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Viz
+    )
+endif()
 
-configure_package_config_file(
-    ${CMAKE_SOURCE_DIR}/cmake/VizConfig.cmake.in
-    ${CMAKE_CURRENT_BINARY_DIR}/VizConfig.cmake
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Viz
-)
+# --- Component 2: Viz::Smt (Z3 SMT/SAT Solver, zero graphics deps) ---
+if(VIZ_BUILD_SMT)
+    set(SMT_SOURCES
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/smt.cpp"
+    )
+    set(SMT_PUBLIC_HEADERS
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/viz/smt.hpp"
+    )
 
-write_basic_package_version_file(
-    ${CMAKE_CURRENT_BINARY_DIR}/VizConfigVersion.cmake
-    VERSION ${PROJECT_VERSION}
-    COMPATIBILITY SameMajorVersion
-)
+    add_library(VizSmt SHARED ${SMT_SOURCES} ${SMT_PUBLIC_HEADERS})
+    add_library(Viz::Smt ALIAS VizSmt)
 
-install(FILES
-    ${CMAKE_CURRENT_BINARY_DIR}/VizConfig.cmake
-    ${CMAKE_CURRENT_BINARY_DIR}/VizConfigVersion.cmake
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Viz
-)
+    set_target_properties(VizSmt PROPERTIES
+        VERSION ${PROJECT_VERSION}
+        ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_ARCHIVE_OUTPUT_DIRECTORY}/Smt/
+        LIBRARY_OUTPUT_DIRECTORY ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/Smt/
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Smt/
+    )
+
+    target_include_directories(VizSmt
+        PUBLIC
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+
+    target_link_libraries(VizSmt PRIVATE libz3)
+    target_compile_features(VizSmt PUBLIC cxx_std_17)
+
+    install(TARGETS VizSmt
+        EXPORT VizSmtTargets
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+
+    install(FILES ${SMT_PUBLIC_HEADERS}
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/viz
+    )
+
+    install(EXPORT VizSmtTargets
+        FILE VizSmtTargets.cmake
+        NAMESPACE Viz::
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Viz
+    )
+endif()
+
+# --- Convenience alias when both are built ---
+if(VIZ_BUILD_RENDERER AND VIZ_BUILD_SMT)
+    add_library(VizAll INTERFACE)
+    add_library(Viz::All ALIAS VizAll)
+    target_link_libraries(VizAll INTERFACE Viz::Viz Viz::Smt)
+endif()

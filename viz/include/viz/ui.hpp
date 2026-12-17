@@ -4,8 +4,12 @@
 
 namespace viz::ui {
 
-bool begin(const char* title);
+bool begin(const char* title, bool auto_resize = false);
+bool begin_overlay(const char* id, Vec2 pos);
 void end();
+
+void set_next_window_pos(Vec2 pos, bool first_use_only = false);
+void same_line();
 
 void text(const char* fmt, ...);
 void separator();

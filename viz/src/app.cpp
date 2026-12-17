@@ -117,4 +117,12 @@ void App::reset_camera() {
     }
 }
 
+Vec2 App::mouse_world_2d() const {
+    return m_cam2d.screen_to_world(m_window.mouse_pos(), m_window.width(), m_window.height());
+}
+
+Ray3 App::mouse_ray_3d() const {
+    return m_cam3d.screen_to_ray(m_window.mouse_pos(), m_window.width(), m_window.height());
+}
+
 } // namespace viz

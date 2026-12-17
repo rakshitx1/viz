@@ -2,3 +2,7 @@
 	path = dependencies/diligent
 	url = https://github.com/DiligentGraphics/DiligentEngine.git
 	shallow = true
+[submodule "dependencies/z3"]
+	path = dependencies/z3
+	url = https://github.com/Z3Prover/z3.git
+	shallow = true

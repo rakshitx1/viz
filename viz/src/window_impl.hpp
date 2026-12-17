@@ -30,6 +30,8 @@ struct Window::Impl {
     float scroll_delta = 0.0f;
     bool  first_mouse  = true;
 
+    std::array<bool, 3> cur_mouse{};
+    std::array<bool, 3> prev_mouse{};
     std::array<bool, static_cast<std::size_t>(Key::Count)> cur_keys{};
     std::array<bool, static_cast<std::size_t>(Key::Count)> prev_keys{};
 
