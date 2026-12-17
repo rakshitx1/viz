@@ -47,7 +47,6 @@ compile_commands.json
 
 # Visual Studio / IDEs / Editors
 .vs/
-.vscode/
 .idea/
 *.sln
 *.vcxproj

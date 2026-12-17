@@ -42,13 +42,10 @@ target_include_directories(Viz
 
 # Find packages
 find_package(Threads REQUIRED)
+find_package(glfw3 REQUIRED)
 
 # Define preprocessor definitions
-if(UNIX AND NOT APPLE)
-    target_compile_definitions(Viz PRIVATE VIZ_PLATFORM_LINUX)
-elseif(WIN32)
-    target_compile_definitions(Viz PRIVATE VIZ_PLATFORM_WINDOWS)
-endif()
+target_compile_definitions(Viz PRIVATE VIZ_PLATFORM_LINUX GLFW_INCLUDE_NONE)
 
 # Link Diligent Engine and system libraries (kept strictly PRIVATE)
 target_link_libraries(Viz
@@ -70,6 +67,7 @@ target_link_libraries(Viz
         DiligentFX
 
         # System
+        glfw
         Threads::Threads
         ${CMAKE_DL_LIBS}
 )
