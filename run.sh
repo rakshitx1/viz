@@ -134,6 +134,7 @@ printf "${BLUE}%-18s %s${NC}\n" \
     "Clean:"        "$CLEAN" \
     "GPU:"          "$GPU_VENDOR" \
     "Examples:"     "$EXAMPLES" \
+    "Run:"          "$RUN" \
     "Install:"      "$( [[ "$INSTALL" == true ]] && echo "$INSTALL_PREFIX" || echo "false" )" \
     "Log File:"     "$( [[ "$LOG" == true ]] && echo "$LOG_FILE" || echo "false" )"
 info "#############################################\n"
@@ -164,10 +165,10 @@ if [[ "$VERBOSE" == true ]];  then BUILD_ARGS+=(--verbose); fi
 
 cmake "${BUILD_ARGS[@]}"
 
-# Install
+# Install (only Viz component — skips Diligent and Z3 install rules)
 if [[ "$INSTALL" == true ]]; then
     info "Installing Viz to $INSTALL_PREFIX..."
-    cmake --install build --config "$BUILD_TYPE" --prefix "$INSTALL_PREFIX"
+    cmake --install build --config "$BUILD_TYPE" --prefix "$INSTALL_PREFIX" --component Viz
 fi
 
 # Run

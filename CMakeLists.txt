@@ -146,4 +146,5 @@ install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/VizConfig.cmake
     ${CMAKE_CURRENT_BINARY_DIR}/VizConfigVersion.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Viz
+    COMPONENT Viz
 )
