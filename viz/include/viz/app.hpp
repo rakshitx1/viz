@@ -17,6 +17,10 @@ namespace viz {
         bool vsync = true;
         float ui_scale = 2.0f;
         Color bg_color = {0.09f, 0.10f, 0.13f, 1.0f};
+        bool show_capture_ui = true;
+        bool capture_include_ui = true;
+        Key screenshot_key = Key::F12;
+        Key record_key = Key::F9;
     };
 
     class App {
@@ -39,6 +43,17 @@ namespace viz {
         void set_auto_camera(bool enabled);
         void reset_camera();
 
+        // Photo & Video capture (empty path auto-names "<exe>_<timestamp>.png"/".mp4")
+        std::string save_screenshot(const std::string &path = "");
+        std::string save_screenshot(const std::string &path, bool include_ui);
+        bool start_recording(const std::string &path = "", const VideoDesc &desc = {});
+        void stop_recording();
+        bool is_recording() const;
+
+        void set_show_capture_ui(bool enabled) { m_show_capture_ui = enabled; }
+        bool show_capture_ui() const { return m_show_capture_ui; }
+        void draw_capture_controls();
+
         Vec2 mouse_world_2d() const;
         Ray3 mouse_ray_3d() const;
 
@@ -51,6 +66,8 @@ namespace viz {
         Camera3D &camera_3d() { return m_cam3d; }
 
     private:
+        void finish_frame();
+
         Window m_window;
         Renderer m_renderer;
         Camera2D m_cam2d;
@@ -61,8 +78,15 @@ namespace viz {
         bool m_in_frame = false;
         float m_elapsed = 0.0f;
 
+        bool m_show_capture_ui = true;
+        bool m_capture_include_ui = true;
+        Key m_screenshot_key = Key::F12;
+        Key m_record_key = Key::F9;
+        std::string m_last_capture_msg;
+        float m_capture_toast_timer = 0.0f;
+
     public:
         Renderer &draw;
     };
 
-} // namespace viz
+} // namespace vizs

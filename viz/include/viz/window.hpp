@@ -23,6 +23,13 @@ namespace viz {
 #endif
     };
 
+    struct VideoDesc {
+        int fps = 60;
+        bool include_ui = true;
+        bool fixed_dt = true; // Lock dt = 1/fps while recording for smooth output
+        int crf = 18;         // Lower = higher quality (used for mp4/webm)
+    };
+
     class Window {
     public:
         explicit Window(const WindowDesc &desc = {});
@@ -36,6 +43,16 @@ namespace viz {
         bool poll_events();
         void begin_frame(const Color &clear_color = {0.09f, 0.10f, 0.13f, 1.0f});
         void end_frame();
+
+        // Capture API: empty path auto-generates "<executable>_<timestamp>.png" / ".mp4"
+        std::string save_screenshot(const std::string &path = "", bool include_ui = true);
+        bool start_recording(const std::string &path = "", const VideoDesc &desc = {});
+        void stop_recording();
+        bool is_recording() const;
+        double recording_elapsed() const;
+        const std::string &recording_path() const;
+        int active_saves() const;
+        std::string poll_capture_status();
 
         int width() const;
         int height() const;

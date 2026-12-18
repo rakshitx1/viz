@@ -17,6 +17,13 @@ namespace viz::ui {
         return ImGui::Begin(id, nullptr, flags);
     }
 
+    bool begin_overlay_top_right(const char *id, Vec2 margin) {
+        const ImVec2 disp = ImGui::GetIO().DisplaySize;
+        ImGui::SetNextWindowPos(ImVec2(disp.x - margin.x, margin.y), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+        const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings;
+        return ImGui::Begin(id, nullptr, flags);
+    }
+
     void end() { ImGui::End(); }
 
     void set_next_window_pos(Vec2 pos, bool first_use_only) { ImGui::SetNextWindowPos(ImVec2(pos.x, pos.y), first_use_only ? ImGuiCond_FirstUseEver : ImGuiCond_Always); }
@@ -30,9 +37,29 @@ namespace viz::ui {
         va_end(args);
     }
 
+    void text_colored(const Color &color, const char *fmt, ...) {
+        va_list args;
+        va_start(args, fmt);
+        ImGui::TextColoredV(ImVec4(color.r, color.g, color.b, color.a), fmt, args);
+        va_end(args);
+    }
+
     void separator() { ImGui::Separator(); }
 
     bool button(const char *label) { return ImGui::Button(label); }
+
+    bool toggle_button(const char *label, bool active) {
+        if (active) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.75f, 0.18f, 0.18f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.88f, 0.25f, 0.25f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.62f, 0.12f, 0.12f, 1.0f));
+        }
+        const bool clicked = ImGui::Button(label);
+        if (active) {
+            ImGui::PopStyleColor(3);
+        }
+        return clicked;
+    }
 
     bool checkbox(const char *label, bool *value) { return ImGui::Checkbox(label, value); }
 

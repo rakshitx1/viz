@@ -3,17 +3,63 @@
 #include "viz/window.hpp"
 
 #include "DeviceContext.h"
+#include "Fence.h"
 #include "ImGuiImplDiligent.hpp"
 #include "RefCntAutoPtr.hpp"
 #include "RenderDevice.h"
 #include "SwapChain.h"
+#include "Texture.h"
 #include <GLFW/glfw3.h>
 
 #include <array>
+#include <atomic>
+#include <condition_variable>
 #include <cstddef>
+#include <cstdint>
+#include <deque>
 #include <memory>
+#include <mutex>
+#include <string>
+#include <sys/types.h>
+#include <thread>
+#include <vector>
 
 namespace viz {
+
+    struct PhotoJob {
+        std::string path;
+        int w = 0;
+        int h = 0;
+        bool is_bgra = false;
+        std::vector<std::uint8_t> raw;
+    };
+
+    struct VideoSession {
+        VideoDesc desc{};
+        std::string path;
+        int w = 0;
+        int h = 0;
+        bool is_bgra = true;
+        std::uint64_t frame_count = 0;
+
+        int ffmpeg_stdin_fd = -1;
+        pid_t ffmpeg_pid = -1;
+
+        std::thread writer_thread;
+        std::mutex mutex;
+        std::condition_variable cv;
+        std::deque<std::vector<std::uint8_t>> queue;
+        bool stop_requested = false;
+        std::atomic<bool> pipe_failed{false};
+
+        void enqueue(std::vector<std::uint8_t> &&buf);
+        void writer_loop();
+    };
+
+    struct FinalizerTask {
+        std::thread thread;
+        std::shared_ptr<std::atomic<bool>> done;
+    };
 
     struct Window::Impl {
         WindowDesc desc;
@@ -40,9 +86,61 @@ namespace viz {
         Diligent::RefCntAutoPtr<Diligent::ISwapChain> swap_chain;
         std::unique_ptr<Diligent::ImGuiImplDiligent> imgui;
 
+        // Screenshot state (async GPU fence + background photo worker thread)
+        bool pending_screenshot = false;
+        bool screenshot_include_ui = true;
+        std::string screenshot_path;
+
+        Diligent::RefCntAutoPtr<Diligent::ITexture> screenshot_staging;
+        Diligent::RefCntAutoPtr<Diligent::IFence> screenshot_fence;
+        std::uint64_t screenshot_fence_val = 0;
+        bool screenshot_gpu_in_flight = false;
+        int screenshot_w = 0;
+        int screenshot_h = 0;
+        bool screenshot_is_bgra = false;
+        std::string screenshot_inflight_path;
+
+        std::mutex photo_mutex;
+        std::condition_variable photo_cv;
+        std::deque<PhotoJob> photo_queue;
+        bool photo_stop = false;
+        std::thread photo_thread;
+
+        // Video recording state (3-slot staging ring buffer + detached finalizer thread)
+        static constexpr std::size_t kStagingRing = 3;
+        bool recording = false;
+        std::shared_ptr<VideoSession> rec_session;
+        double rec_start_time = 0.0;
+
+        std::array<Diligent::RefCntAutoPtr<Diligent::ITexture>, kStagingRing> rec_staging;
+        std::array<Diligent::RefCntAutoPtr<Diligent::IFence>, kStagingRing> rec_fences;
+        std::array<std::uint64_t, kStagingRing> rec_slot_fence_val{};
+        std::uint64_t rec_fence_counter = 0;
+        std::array<bool, kStagingRing> rec_slot_in_flight{};
+
+        std::vector<FinalizerTask> finalizer_threads;
+
+        std::mutex status_mutex;
+        std::string status_notice;
+        std::atomic<int> active_saves{0};
+        bool title_showing_saving = false;
+
         explicit Impl(const WindowDesc &init_desc);
         ~Impl();
         void destroy();
+
+        void push_status(std::string msg);
+        std::string make_default_path(const char *ext) const;
+
+        void harvest_screenshot_if_ready(bool wait);
+        void dispatch_screenshot();
+        void enqueue_photo_job(PhotoJob &&job);
+        void photo_worker_loop();
+
+        void submit_video_frame();
+        void drain_video_ring();
+        void prune_finished_finalizers();
+        void stop_recording();
 
         static void on_scroll(GLFWwindow *win, double xoff, double yoff);
         static void on_mouse_button(GLFWwindow *win, int button, int action, int mods);
