@@ -195,6 +195,26 @@ float4 PSMainLit(in PSInput PSIn) : SV_Target
             return r;
         }
 
+        // Uniform Catmull-Rom spline evaluator (tension = 0.5)
+        Vec2 catmull_rom_eval(Vec2 p0, Vec2 p1, Vec2 p2, Vec2 p3, float t) {
+            const float t2 = t * t;
+            const float t3 = t2 * t;
+            return {
+                0.5f * ((2.0f * p1.x) + (-p0.x + p2.x) * t + (2.0f * p0.x - 5.0f * p1.x + 4.0f * p2.x - p3.x) * t2 + (-p0.x + 3.0f * p1.x - 3.0f * p2.x + p3.x) * t3),
+                0.5f * ((2.0f * p1.y) + (-p0.y + p2.y) * t + (2.0f * p0.y - 5.0f * p1.y + 4.0f * p2.y - p3.y) * t2 + (-p0.y + 3.0f * p1.y - 3.0f * p2.y + p3.y) * t3),
+            };
+        }
+
+        Vec3 catmull_rom_eval(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float t) {
+            const float t2 = t * t;
+            const float t3 = t2 * t;
+            return {
+                0.5f * ((2.0f * p1.x) + (-p0.x + p2.x) * t + (2.0f * p0.x - 5.0f * p1.x + 4.0f * p2.x - p3.x) * t2 + (-p0.x + 3.0f * p1.x - 3.0f * p2.x + p3.x) * t3),
+                0.5f * ((2.0f * p1.y) + (-p0.y + p2.y) * t + (2.0f * p0.y - 5.0f * p1.y + 4.0f * p2.y - p3.y) * t2 + (-p0.y + 3.0f * p1.y - 3.0f * p2.y + p3.y) * t3),
+                0.5f * ((2.0f * p1.z) + (-p0.z + p2.z) * t + (2.0f * p0.z - 5.0f * p1.z + 4.0f * p2.z - p3.z) * t2 + (-p0.z + 3.0f * p1.z - 3.0f * p2.z + p3.z) * t3),
+            };
+        }
+
     } // namespace
 
     struct Renderer::Impl {
@@ -534,11 +554,132 @@ float4 PSMainLit(in PSInput PSIn) : SV_Target
         if (pts.size() < 2) {
             return;
         }
-        for (size_t i = 0; i + 1 < pts.size(); ++i) {
-            line_2d(pts[i], pts[i + 1], color, thickness);
+
+        if (thickness <= 0.0f) {
+            for (size_t i = 0; i + 1 < pts.size(); ++i) {
+                line_2d(pts[i], pts[i + 1], color, 0.0f);
+            }
+            if (closed) {
+                line_2d(pts.back(), pts.front(), color, 0.0f);
+            }
+            return;
+        }
+
+        // Strip consecutive duplicate points to prevent degenerate segments
+        std::vector<Vec2> clean;
+        clean.reserve(pts.size());
+        for (const Vec2 &p : pts) {
+            if (clean.empty()) {
+                clean.push_back(p);
+            } else {
+                const float dx = p.x - clean.back().x;
+                const float dy = p.y - clean.back().y;
+                if (dx * dx + dy * dy > 1e-12f) {
+                    clean.push_back(p);
+                }
+            }
         }
         if (closed) {
-            line_2d(pts.back(), pts.front(), color, thickness);
+            while (clean.size() > 1) {
+                const float dx = clean.back().x - clean.front().x;
+                const float dy = clean.back().y - clean.front().y;
+                if (dx * dx + dy * dy <= 1e-12f) {
+                    clean.pop_back();
+                } else {
+                    break;
+                }
+            }
+        }
+
+        const size_t m = clean.size();
+        if (m < 2) {
+            return;
+        }
+
+        const size_t seg_count = closed ? m : (m - 1);
+        std::vector<Vec2> seg_dir(seg_count);
+        std::vector<Vec2> seg_norm(seg_count);
+        std::vector<float> seg_len(seg_count);
+
+        for (size_t s = 0; s < seg_count; ++s) {
+            const Vec2 &a = clean[s];
+            const Vec2 &b = clean[(s + 1) % m];
+            const float dx = b.x - a.x;
+            const float dy = b.y - a.y;
+            const float len = std::sqrt(dx * dx + dy * dy);
+            seg_len[s] = len;
+            seg_dir[s] = {dx / len, dy / len};
+            seg_norm[s] = {-seg_dir[s].y, seg_dir[s].x};
+        }
+
+        const float half_w = thickness * 0.5f;
+        constexpr float kMiterLimit = 2.5f;
+        constexpr float kMinDenom = 2.0f / (kMiterLimit * kMiterLimit);
+
+        std::vector<Vec2> left_in(m);
+        std::vector<Vec2> right_in(m);
+        std::vector<Vec2> left_out(m);
+        std::vector<Vec2> right_out(m);
+
+        for (size_t v = 0; v < m; ++v) {
+            const Vec2 &p = clean[v];
+            if (!closed && v == 0) {
+                left_out[v] = {p.x + seg_norm[0].x * half_w, p.y + seg_norm[0].y * half_w};
+                right_out[v] = {p.x - seg_norm[0].x * half_w, p.y - seg_norm[0].y * half_w};
+                continue;
+            }
+            if (!closed && v == m - 1) {
+                left_in[v] = {p.x + seg_norm[m - 2].x * half_w, p.y + seg_norm[m - 2].y * half_w};
+                right_in[v] = {p.x - seg_norm[m - 2].x * half_w, p.y - seg_norm[m - 2].y * half_w};
+                continue;
+            }
+
+            const size_t prev_s = (v + m - 1) % m;
+            const size_t next_s = v;
+            const Vec2 &d0 = seg_dir[prev_s];
+            const Vec2 &d1 = seg_dir[next_s];
+            const Vec2 &n0 = seg_norm[prev_s];
+            const Vec2 &n1 = seg_norm[next_s];
+
+            const float dot_d = d0.x * d1.x + d0.y * d1.y;
+            const float denom = 1.0f + dot_d;
+            const float cross_d = d0.x * d1.y - d0.y * d1.x;
+            const float miter_along = denom > 1e-6f ? (half_w * std::abs(cross_d) / denom) : 1e30f;
+            const float min_seg = std::min(seg_len[prev_s], seg_len[next_s]);
+
+            if (denom >= kMinDenom && miter_along <= 0.95f * min_seg) {
+                const float inv_denom = half_w / denom;
+                const float mx = (n0.x + n1.x) * inv_denom;
+                const float my = (n0.y + n1.y) * inv_denom;
+                const Vec2 vl{p.x + mx, p.y + my};
+                const Vec2 vr{p.x - mx, p.y - my};
+                left_in[v] = vl;
+                left_out[v] = vl;
+                right_in[v] = vr;
+                right_out[v] = vr;
+            } else {
+                // Bevel join for sharp bends or dense short segments
+                left_in[v] = {p.x + n0.x * half_w, p.y + n0.y * half_w};
+                right_in[v] = {p.x - n0.x * half_w, p.y - n0.y * half_w};
+                left_out[v] = {p.x + n1.x * half_w, p.y + n1.y * half_w};
+                right_out[v] = {p.x - n1.x * half_w, p.y - n1.y * half_w};
+
+                if (cross_d > 1e-6f) {
+                    m_impl->push_flat_tri({p.x, p.y, 0.0f}, {right_in[v].x, right_in[v].y, 0.0f}, {right_out[v].x, right_out[v].y, 0.0f}, color, false);
+                } else if (cross_d < -1e-6f) {
+                    m_impl->push_flat_tri({p.x, p.y, 0.0f}, {left_out[v].x, left_out[v].y, 0.0f}, {left_in[v].x, left_in[v].y, 0.0f}, color, false);
+                }
+            }
+        }
+
+        for (size_t s = 0; s < seg_count; ++s) {
+            const size_t nv = (s + 1) % m;
+            const Vec3 p0{left_out[s].x, left_out[s].y, 0.0f};
+            const Vec3 p1{right_out[s].x, right_out[s].y, 0.0f};
+            const Vec3 p2{right_in[nv].x, right_in[nv].y, 0.0f};
+            const Vec3 p3{left_in[nv].x, left_in[nv].y, 0.0f};
+            m_impl->push_flat_tri(p0, p1, p2, color, false);
+            m_impl->push_flat_tri(p0, p2, p3, color, false);
         }
     }
 
@@ -634,11 +775,85 @@ float4 PSMainLit(in PSInput PSIn) : SV_Target
             return;
         }
         const float span = x_max - x_min;
+        if (thickness > 0.0f) {
+            std::vector<Vec2> pts;
+            pts.reserve(ys.size());
+            for (size_t i = 0; i < ys.size(); ++i) {
+                const float t = static_cast<float>(i) / static_cast<float>(ys.size() - 1);
+                pts.push_back({x_min + t * span, ys[i]});
+            }
+            polyline_2d(pts, color, thickness, false);
+            return;
+        }
         for (size_t i = 0; i + 1 < ys.size(); ++i) {
             const float t0 = static_cast<float>(i) / static_cast<float>(ys.size() - 1);
             const float t1 = static_cast<float>(i + 1) / static_cast<float>(ys.size() - 1);
-            line_2d({x_min + t0 * span, ys[i]}, {x_min + t1 * span, ys[i + 1]}, color, thickness);
+            line_2d({x_min + t0 * span, ys[i]}, {x_min + t1 * span, ys[i + 1]}, color, 0.0f);
         }
+    }
+
+    void Renderer::quadratic_bezier_2d(Vec2 p0, Vec2 p1, Vec2 p2, const Color &color, float thickness, int segments) {
+        const int segs = std::max(segments, 4);
+        std::vector<Vec2> pts;
+        pts.reserve(static_cast<std::size_t>(segs + 1));
+        for (int i = 0; i <= segs; ++i) {
+            const float t = static_cast<float>(i) / static_cast<float>(segs);
+            const float u = 1.0f - t;
+            pts.push_back({
+                u * u * p0.x + 2.0f * u * t * p1.x + t * t * p2.x,
+                u * u * p0.y + 2.0f * u * t * p1.y + t * t * p2.y,
+            });
+        }
+        polyline_2d(pts, color, thickness, false);
+    }
+
+    void Renderer::cubic_bezier_2d(Vec2 p0, Vec2 p1, Vec2 p2, Vec2 p3, const Color &color, float thickness, int segments) {
+        const int segs = std::max(segments, 4);
+        std::vector<Vec2> pts;
+        pts.reserve(static_cast<std::size_t>(segs + 1));
+        for (int i = 0; i <= segs; ++i) {
+            const float t = static_cast<float>(i) / static_cast<float>(segs);
+            const float u = 1.0f - t;
+            pts.push_back({
+                u * u * u * p0.x + 3.0f * u * u * t * p1.x + 3.0f * u * t * t * p2.x + t * t * t * p3.x,
+                u * u * u * p0.y + 3.0f * u * u * t * p1.y + 3.0f * u * t * t * p2.y + t * t * t * p3.y,
+            });
+        }
+        polyline_2d(pts, color, thickness, false);
+    }
+
+    void Renderer::catmull_rom_2d(const std::vector<Vec2> &control_points, const Color &color, float thickness, int segments_per_span, bool closed) {
+        const size_t n = control_points.size();
+        if (n < 2) {
+            return;
+        }
+        const int segs = std::max(segments_per_span, 2);
+
+        auto at = [&](int i) -> Vec2 {
+            if (closed) {
+                const int m = static_cast<int>(n);
+                return control_points[static_cast<size_t>((i % m + m) % m)];
+            }
+            return control_points[static_cast<size_t>(std::clamp(i, 0, static_cast<int>(n) - 1))];
+        };
+
+        std::vector<Vec2> pts;
+        const int spans = closed ? static_cast<int>(n) : static_cast<int>(n) - 1;
+        pts.reserve(static_cast<size_t>(spans * segs + (closed ? 0 : 1)));
+
+        for (int s = 0; s < spans; ++s) {
+            const Vec2 p0 = at(s - 1);
+            const Vec2 p1 = at(s);
+            const Vec2 p2 = at(s + 1);
+            const Vec2 p3 = at(s + 2);
+            const int i_start = (s == 0) ? 0 : 1;
+            const int i_end = (closed && s == spans - 1) ? (segs - 1) : segs;
+            for (int i = i_start; i <= i_end; ++i) {
+                const float t = static_cast<float>(i) / static_cast<float>(segs);
+                pts.push_back(catmull_rom_eval(p0, p1, p2, p3, t));
+            }
+        }
+        polyline_2d(pts, color, thickness, closed);
     }
 
     void Renderer::heatmap_2d(const std::vector<float> &values, int cols, int rows, Vec2 min_pt, Vec2 max_pt, float v_min, float v_max) {
@@ -934,6 +1149,72 @@ float4 PSMainLit(in PSInput PSIn) : SV_Target
                 m_impl->push_flat_tri(positions[i0], positions[i1], positions[i2], color, true);
             }
         }
+    }
+
+    void Renderer::quadratic_bezier_3d(Vec3 p0, Vec3 p1, Vec3 p2, const Color &color, int segments) {
+        const int segs = std::max(segments, 4);
+        std::vector<Vec3> pts;
+        pts.reserve(static_cast<std::size_t>(segs + 1));
+        for (int i = 0; i <= segs; ++i) {
+            const float t = static_cast<float>(i) / static_cast<float>(segs);
+            const float u = 1.0f - t;
+            pts.push_back({
+                u * u * p0.x + 2.0f * u * t * p1.x + t * t * p2.x,
+                u * u * p0.y + 2.0f * u * t * p1.y + t * t * p2.y,
+                u * u * p0.z + 2.0f * u * t * p1.z + t * t * p2.z,
+            });
+        }
+        polyline_3d(pts, color, false);
+    }
+
+    void Renderer::cubic_bezier_3d(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, const Color &color, int segments) {
+        const int segs = std::max(segments, 4);
+        std::vector<Vec3> pts;
+        pts.reserve(static_cast<std::size_t>(segs + 1));
+        for (int i = 0; i <= segs; ++i) {
+            const float t = static_cast<float>(i) / static_cast<float>(segs);
+            const float u = 1.0f - t;
+            pts.push_back({
+                u * u * u * p0.x + 3.0f * u * u * t * p1.x + 3.0f * u * t * t * p2.x + t * t * t * p3.x,
+                u * u * u * p0.y + 3.0f * u * u * t * p1.y + 3.0f * u * t * t * p2.y + t * t * t * p3.y,
+                u * u * u * p0.z + 3.0f * u * u * t * p1.z + 3.0f * u * t * t * p2.z + t * t * t * p3.z,
+            });
+        }
+        polyline_3d(pts, color, false);
+    }
+
+    void Renderer::catmull_rom_3d(const std::vector<Vec3> &control_points, const Color &color, int segments_per_span, bool closed) {
+        const size_t n = control_points.size();
+        if (n < 2) {
+            return;
+        }
+        const int segs = std::max(segments_per_span, 2);
+
+        auto at = [&](int i) -> Vec3 {
+            if (closed) {
+                const int m = static_cast<int>(n);
+                return control_points[static_cast<size_t>((i % m + m) % m)];
+            }
+            return control_points[static_cast<size_t>(std::clamp(i, 0, static_cast<int>(n) - 1))];
+        };
+
+        std::vector<Vec3> pts;
+        const int spans = closed ? static_cast<int>(n) : static_cast<int>(n) - 1;
+        pts.reserve(static_cast<size_t>(spans * segs + (closed ? 0 : 1)));
+
+        for (int s = 0; s < spans; ++s) {
+            const Vec3 p0 = at(s - 1);
+            const Vec3 p1 = at(s);
+            const Vec3 p2 = at(s + 1);
+            const Vec3 p3 = at(s + 2);
+            const int i_start = (s == 0) ? 0 : 1;
+            const int i_end = (closed && s == spans - 1) ? (segs - 1) : segs;
+            for (int i = i_start; i <= i_end; ++i) {
+                const float t = static_cast<float>(i) / static_cast<float>(segs);
+                pts.push_back(catmull_rom_eval(p0, p1, p2, p3, t));
+            }
+        }
+        polyline_3d(pts, color, closed);
     }
 
     void Renderer::surface_3d(const std::vector<float> &ys, int nx, int nz, float x_min, float x_max, float z_min, float z_max, bool wireframe) {

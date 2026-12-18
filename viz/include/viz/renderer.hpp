@@ -55,6 +55,27 @@ namespace viz {
             plot_2d(ys, x_min, x_max, color, thickness);
         }
 
+        // 2D Parametric Curves & Splines
+        template <typename Func, std::enable_if_t<std::is_invocable_r_v<Vec2, Func &, float>, int> = 0>
+        void curve_2d(Func &&fn, float t_min = 0.0f, float t_max = 1.0f, int samples = 64, const Color &color = Color::white(), float thickness = 0.0f, bool closed = false) {
+            if (samples < 2) {
+                return;
+            }
+            std::vector<Vec2> pts;
+            pts.reserve(static_cast<std::size_t>(samples));
+            const float span = t_max - t_min;
+            const int denom = closed ? samples : (samples - 1);
+            for (int i = 0; i < samples; ++i) {
+                const float frac = static_cast<float>(i) / static_cast<float>(denom);
+                pts.push_back(fn(t_min + frac * span));
+            }
+            polyline_2d(pts, color, thickness, closed);
+        }
+
+        void quadratic_bezier_2d(Vec2 p0, Vec2 p1, Vec2 p2, const Color &color = Color::white(), float thickness = 0.0f, int segments = 32);
+        void cubic_bezier_2d(Vec2 p0, Vec2 p1, Vec2 p2, Vec2 p3, const Color &color = Color::white(), float thickness = 0.0f, int segments = 48);
+        void catmull_rom_2d(const std::vector<Vec2> &control_points, const Color &color = Color::white(), float thickness = 0.0f, int segments_per_span = 24, bool closed = false);
+
         // Row-major scalar heatmap (if v_min >= v_max, range is computed automatically)
         void heatmap_2d(const std::vector<float> &values, int cols, int rows, Vec2 min_pt, Vec2 max_pt, float v_min = 0.0f, float v_max = 0.0f);
         void cells_2d(const std::vector<Color> &cells, int cols, int rows, Vec2 min_pt, Vec2 max_pt);
@@ -95,6 +116,27 @@ namespace viz {
         void cylinder_3d(Vec3 a, Vec3 b, float radius, const Color &color, bool filled = true, int segments = 20);
         void arrow_3d(Vec3 a, Vec3 b, const Color &color = Color::white(), float head_length = 0.25f);
         void mesh_3d(const std::vector<Vec3> &positions, const std::vector<Vec3> &normals, const std::vector<std::uint32_t> &indices, const Color &color);
+
+        // 3D Parametric Curves & Splines
+        template <typename Func, std::enable_if_t<std::is_invocable_r_v<Vec3, Func &, float>, int> = 0>
+        void curve_3d(Func &&fn, float t_min = 0.0f, float t_max = 1.0f, int samples = 96, const Color &color = Color::white(), bool closed = false) {
+            if (samples < 2) {
+                return;
+            }
+            std::vector<Vec3> pts;
+            pts.reserve(static_cast<std::size_t>(samples));
+            const float span = t_max - t_min;
+            const int denom = closed ? samples : (samples - 1);
+            for (int i = 0; i < samples; ++i) {
+                const float frac = static_cast<float>(i) / static_cast<float>(denom);
+                pts.push_back(fn(t_min + frac * span));
+            }
+            polyline_3d(pts, color, closed);
+        }
+
+        void quadratic_bezier_3d(Vec3 p0, Vec3 p1, Vec3 p2, const Color &color = Color::white(), int segments = 32);
+        void cubic_bezier_3d(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, const Color &color = Color::white(), int segments = 48);
+        void catmull_rom_3d(const std::vector<Vec3> &control_points, const Color &color = Color::white(), int segments_per_span = 24, bool closed = false);
 
         // Heightfield surface y = f(x, z), row-major [iz * nx + ix]
         void surface_3d(const std::vector<float> &ys, int nx, int nz, float x_min, float x_max, float z_min, float z_max, bool wireframe = false);

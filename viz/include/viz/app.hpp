@@ -23,7 +23,7 @@ namespace viz {
     public:
         App();
         explicit App(const AppDesc &desc);
-        explicit App(std::string title, int width = 1280, int height = 720);
+        explicit App(std::string title, int width = 1920, int height = 1080);
         ~App();
 
         App(const App &) = delete;
