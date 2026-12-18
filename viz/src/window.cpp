@@ -11,6 +11,8 @@
 #include "imgui.h"
 
 #include <atomic>
+#include <cstdio>
+#include <cstring>
 #include <stdexcept>
 
 namespace viz {
@@ -18,6 +20,19 @@ namespace viz {
     namespace {
 
         std::atomic<int> g_window_count{0};
+
+        void diligent_log_callback(Diligent::DEBUG_MESSAGE_SEVERITY severity, const Diligent::Char *message, const Diligent::Char * /*function*/, const Diligent::Char * /*file*/, int /*line*/) {
+            if (severity < Diligent::DEBUG_MESSAGE_SEVERITY_WARNING) {
+                return;
+            }
+            if (severity == Diligent::DEBUG_MESSAGE_SEVERITY_WARNING && message) {
+                if (std::strstr(message, "SetCurrentThreadName is not implemented") != nullptr || std::strstr(message, "is less than the header version") != nullptr) {
+                    return;
+                }
+            }
+            const char *level = (severity == Diligent::DEBUG_MESSAGE_SEVERITY_WARNING) ? "Warning" : "Error";
+            std::fprintf(stderr, "Viz [%s]: %s\n", level, message ? message : "");
+        }
 
         void ensure_glfw_init() {
             if (g_window_count.fetch_add(1) == 0) {
@@ -348,6 +363,7 @@ namespace viz {
                 destroy();
                 throw std::runtime_error("Failed to get Diligent Vulkan engine factory");
             }
+            factory_vk->SetMessageCallback(&diligent_log_callback);
 
             Diligent::EngineVkCreateInfo engine_ci;
             engine_ci.EnableValidation = desc.validation;
@@ -365,6 +381,7 @@ namespace viz {
                 destroy();
                 throw std::runtime_error("Failed to get Diligent OpenGL engine factory");
             }
+            factory_gl->SetMessageCallback(&diligent_log_callback);
 
             Diligent::EngineGLCreateInfo engine_ci;
             engine_ci.Window = native_win;

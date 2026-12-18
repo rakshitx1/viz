@@ -25,6 +25,7 @@ RECONFIGURE=false
 GPU=false
 EXAMPLES=true
 INSTALL=false
+UNINSTALL=false
 RUN=true
 LOG=true
 LOG_FILE="build/log.txt"
@@ -37,6 +38,7 @@ Usage: ./run.sh [flags...]
   c             Clean build directory
   cfg           Force CMake reconfigure
   i             Install locally (default prefix: ~/.local)
+  u             Uninstall locally (works even without build/)
   e             Skip building/running examples
   nr            Build/install without running VizPlayground
   g             Enable discrete GPU offload (NVIDIA/AMD)
@@ -44,7 +46,7 @@ Usage: ./run.sh [flags...]
   s             Set BUILD_SHARED_LIBS=ON (default: OFF)
   p             Disable parallel build
   v             Verbose build output
-  l / -log      Save stdout + stderr to build/log.txt (with UTC timestamps, no colors)
+  l / -log      Disable saving stdout + stderr to build/log.txt
   h             Show this help
 EOF
     exit 0
@@ -64,6 +66,7 @@ for arg in "$@"; do
         g)            GPU=true ;;
         e)            EXAMPLES=false; RUN=false ;;
         i)            INSTALL=true ;;
+        u)            UNINSTALL=true ;;
         nr)           RUN=false ;;
         l|log|-log)   LOG=false ;;
         h|--help)     usage ;;
@@ -136,8 +139,30 @@ printf "${BLUE}%-18s %s${NC}\n" \
     "Examples:"     "$EXAMPLES" \
     "Run:"          "$RUN" \
     "Install:"      "$( [[ "$INSTALL" == true ]] && echo "$INSTALL_PREFIX" || echo "false" )" \
+    "Uninstall:"    "$UNINSTALL" \
     "Log File:"     "$( [[ "$LOG" == true ]] && echo "$LOG_FILE" || echo "false" )"
 info "#############################################\n"
+
+# Uninstall (independent of build/, also cleans install_manifest.txt if present)
+if [[ "$UNINSTALL" == true ]]; then
+    info "Uninstalling Viz from $INSTALL_PREFIX..."
+    if [[ -f build/install_manifest.txt ]]; then
+        xargs -d '\n' rm -f < build/install_manifest.txt || true
+    fi
+    rm -f \
+        "$INSTALL_PREFIX/lib"/libViz.so* \
+        "$INSTALL_PREFIX/lib"/libVizSmt.so* \
+        "$INSTALL_PREFIX/lib/x86_64-linux-gnu"/libViz.so* \
+        "$INSTALL_PREFIX/lib/x86_64-linux-gnu"/libVizSmt.so*
+    rm -rf \
+        "$INSTALL_PREFIX/include/viz" \
+        "$INSTALL_PREFIX/lib/cmake/Viz" \
+        "$INSTALL_PREFIX/lib/x86_64-linux-gnu/cmake/Viz"
+    info "Uninstalled Viz from $INSTALL_PREFIX."
+    if [[ "$INSTALL" == false ]]; then
+        exit 0
+    fi
+fi
 
 # Configure only when needed (Ninja re-runs CMake automatically if CMakeLists.txt changes)
 CONFIG_SIG="$GENERATOR|$BUILD_TYPE|$LIB_TYPE|$EXAMPLES"
