@@ -71,7 +71,7 @@ option(VIZ_BUILD_SMT        "Build Viz SMT/SAT solver library (Viz::Smt)"       
 option(VIZ_BUILD_EXAMPLES   "Build Viz example/playground app"                  ON)
 option(VIZ_BUILD_GALLERY    "Build Gallery example app"                         ON)
 
-if(VIZ_BUILD_GALLERY AND NOT VIZ_BUILD_SMT OR NOT VIZ_BUILD_RENDERER)
+if(VIZ_BUILD_GALLERY AND (NOT VIZ_BUILD_RENDERER OR NOT VIZ_BUILD_SMT))
     message(FATAL_ERROR "VIZ_BUILD_GALLERY requires both VIZ_BUILD_SMT and VIZ_BUILD_RENDERER to be enabled.")
 endif()
 
