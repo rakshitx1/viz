@@ -49,9 +49,11 @@ namespace viz {
         std::mutex mutex;
         std::condition_variable cv;
         std::deque<std::vector<std::uint8_t>> queue;
+        std::deque<std::vector<std::uint8_t>> free_buffers;
         bool stop_requested = false;
         std::atomic<bool> pipe_failed{false};
 
+        std::vector<std::uint8_t> acquire_buffer(std::size_t bytes);
         void enqueue(std::vector<std::uint8_t> &&buf);
         void writer_loop();
     };

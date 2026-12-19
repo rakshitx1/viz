@@ -16,7 +16,11 @@ namespace viz {
             wd.width = desc.width;
             wd.height = desc.height;
             wd.backend = desc.backend;
+            wd.backend = desc.backend;
+            wd.gpu = desc.gpu;
+            wd.gpu_index = desc.gpu_index;
             wd.vsync = desc.vsync;
+            wd.fullscreen = desc.fullscreen;
             wd.ui_scale = desc.ui_scale;
             return wd;
         }

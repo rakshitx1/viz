@@ -6,6 +6,20 @@ It is designed with an Arduino-like setup + single-loop philosophy: minimal boil
 
 ---
 
+## Gallery
+
+| **Two-Source 3D Wave Interference**<br>`surface_3d`, `sphere_3d`, `cylinder_3d`, `label_3d` | **Chaotic Lorenz Attractor**<br>Twin diverging RK4 orbits (`dx₀ = 0.05`) + floor shadow |
+| :---: | :---: |
+| ![Two-Source Wave Interference](gallery/01_two_source_interference.png)<br>[▶ Watch video](gallery/01_two_source_interference.mp4) | ![Chaotic Lorenz Attractor](gallery/02_lorenz_attractor.png)<br>[▶ Watch video](gallery/02_lorenz_attractor.mp4) |
+| **Magnetic Torus Mesh & Field Lines**<br>`mesh_3d`, `vector_field_3d`, `curve_3d`, `sphere_3d` | **3D Multi-Optimizer Gradient Descent**<br>4 momentum optimizers racing on a `64×64` loss surface |
+| ![Magnetic Torus Field](gallery/03_magnetic_torus_field.png)<br>[▶ Watch video](gallery/03_magnetic_torus_field.mp4) | ![3D Gradient Descent Race](gallery/04_gradient_descent_race.png)<br>[▶ Watch video](gallery/04_gradient_descent_race.mp4) |
+| **2D Multi-Vortex Flow & Streamlines**<br>`heatmap_2d`, `vector_field_2d`, thick `polyline_2d` | **2D Fourier Epicycles**<br>6 rotating harmonic circles synthesizing a square wave |
+| ![2D Vortex Flow](gallery/05_2d_vortex_flow.png)<br>[▶ Watch video](gallery/05_2d_vortex_flow.mp4) | ![2D Fourier Epicycles](gallery/06_2d_fourier_epicycles.png)<br>[▶ Watch video](gallery/06_2d_fourier_epicycles.mp4) |
+| **Z3 SMT 3D Dodecahedron 3-Coloring**<br>20-vertex, 30-edge graph solved live with `Viz::Smt` | **Z3 SMT 3D Balanced Box Packer**<br>Non-overlapping layout + center-of-mass & obstacle constraints |
+| ![SMT Dodecahedron Coloring](gallery/07_smt_dodecahedron.png)<br>[▶ Watch video](gallery/07_smt_dodecahedron.mp4) | ![SMT Balanced Box Packer](gallery/08_smt_box_packer.png)<br>[▶ Watch video](gallery/08_smt_box_packer.mp4) |
+
+---
+
 ## Highlights
 
 - **Zero Header Leakage:** Diligent, GLFW, and Z3 symbols are strictly `PRIVATE`. Consuming projects only `#include <viz/...>` without pulling in heavy graphics SDK headers.
@@ -39,7 +53,8 @@ viz/
 │   ├── gradient.cpp            # 3D surface optimization & 2D gradient field
 │   ├── smt_packer.cpp          # Z3 2D/3D interactive box packer
 │   ├── smt_nqueens.cpp         # Interactive N-Queens constraint solver
-│   └── wave.cpp                # 3D surface ripples & rotating geometry
+│   ├── wave.cpp                # 3D surface ripples & rotating geometry
+│   └── gallery.cpp             # capture and export demos
 ├── viz/
 │   ├── include/viz/            # Public, dependency-free headers
 │   │   ├── app.hpp             # High-level application runner & capture hooks

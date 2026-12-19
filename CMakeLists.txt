@@ -7,7 +7,9 @@ if(CCACHE_PROGRAM)
     message(STATUS "Using ccache: ${CCACHE_PROGRAM}")
 endif()
 
-project(Viz VERSION 26.12.1 LANGUAGES CXX C)
+project(Viz VERSION 1.0.0 LANGUAGES CXX C)
+
+set(OpenGL_GL_PREFERENCE "GLVND" CACHE STRING "" FORCE)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -64,15 +66,33 @@ else()
 endif()
 
 # Component options
-option(VIZ_BUILD_RENDERER "Build Viz 2D/3D visualization library (Viz::Viz)" ON)
-option(VIZ_BUILD_SMT      "Build Viz SMT/SAT solver library (Viz::Smt)" ON)
-option(VIZ_BUILD_EXAMPLES "Build Viz example/playground app" ON)
+option(VIZ_BUILD_RENDERER   "Build Viz 2D/3D visualization library (Viz::Viz)"  ON)
+option(VIZ_BUILD_SMT        "Build Viz SMT/SAT solver library (Viz::Smt)"       ON)
+option(VIZ_BUILD_EXAMPLES   "Build Viz example/playground app"                  ON)
+option(VIZ_BUILD_GALLERY    "Build Gallery example app"                         ON)
+
+if(VIZ_BUILD_GALLERY AND NOT VIZ_BUILD_SMT OR NOT VIZ_BUILD_RENDERER)
+    message(FATAL_ERROR "VIZ_BUILD_GALLERY requires both VIZ_BUILD_SMT and VIZ_BUILD_RENDERER to be enabled.")
+endif()
+
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 
 if(VIZ_BUILD_RENDERER)
+    set(DILIGENT_NO_DIRECT3D OFF CACHE BOOL "" FORCE)
+    set(DILIGENT_BUILD_DXC OFF CACHE BOOL "" FORCE)
+    set(DILIGENT_ENABLE_DXC OFF CACHE BOOL "" FORCE)
+    set(DILIGENT_BUILD_ARCHIVER OFF CACHE BOOL "" FORCE)
     set(DILIGENT_BUILD_TOOLS ON CACHE BOOL "" FORCE)
-    set(DILIGENT_BUILD_FX ON CACHE BOOL "" FORCE)
+    set(DILIGENT_NO_GLTF_LOADER ON CACHE BOOL "" FORCE)
+    set(DILIGENT_NO_TEXTURE_LOADER ON CACHE BOOL "" FORCE)
+    set(DILIGENT_NO_FORMAT_ATTRIBUTE_INFO ON CACHE BOOL "" FORCE)
+    set(DILIGENT_BUILD_FX OFF CACHE BOOL "" FORCE)
     set(DILIGENT_BUILD_SAMPLES OFF CACHE BOOL "" FORCE)
     set(DILIGENT_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+    set(DILIGENT_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(DILIGENT_INSTALL_TOOLS OFF CACHE BOOL "" FORCE)
+    set(DILIGENT_INSTALL_FX OFF CACHE BOOL "" FORCE)
+    set(DILIGENT_INSTALL_CORE OFF CACHE BOOL "" FORCE)
 endif()
 
 add_subdirectory(dependencies)
@@ -128,6 +148,9 @@ endif()
 
 if(VIZ_BUILD_EXAMPLES AND VIZ_BUILD_RENDERER)
     set_common_compile_options(VizPlayground)
+    if(VIZ_BUILD_GALLERY)
+        set_common_compile_options(VizGallery)
+    endif()
 endif()
 
 configure_package_config_file(

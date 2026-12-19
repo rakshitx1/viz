@@ -613,7 +613,7 @@ namespace viz {
             }
         }
 
-        Diligent::Uint32 pick_best_vk_adapter(Diligent::IEngineFactoryVk *factory) {
+        Diligent::Uint32 pick_vk_adapter(Diligent::IEngineFactoryVk *factory, GpuPreference pref, int gpu_index) {
             Diligent::Uint32 num_adapters = 0;
             factory->EnumerateAdapters(Diligent::Version{}, num_adapters, nullptr);
             if (num_adapters == 0) {
@@ -623,17 +623,52 @@ namespace viz {
             std::vector<Diligent::GraphicsAdapterInfo> adapters(num_adapters);
             factory->EnumerateAdapters(Diligent::Version{}, num_adapters, adapters.data());
 
-            auto score = [](Diligent::ADAPTER_TYPE type) -> int {
-                switch (type) {
-                case Diligent::ADAPTER_TYPE_DISCRETE:
-                    return 3;
-                case Diligent::ADAPTER_TYPE_INTEGRATED:
-                    return 2;
-                case Diligent::ADAPTER_TYPE_UNKNOWN:
-                    return 1;
-                case Diligent::ADAPTER_TYPE_SOFTWARE:
+            if (gpu_index >= 0 && static_cast<Diligent::Uint32>(gpu_index) < num_adapters) {
+                const auto idx = static_cast<Diligent::Uint32>(gpu_index);
+                std::fprintf(stdout, "Viz: Using Vulkan adapter [%u]: %s\n", idx, adapters[idx].Description);
+                return idx;
+            }
+
+            auto score = [pref](Diligent::ADAPTER_TYPE type) -> int {
+                switch (pref) {
+                case GpuPreference::Integrated:
+                    switch (type) {
+                    case Diligent::ADAPTER_TYPE_INTEGRATED:
+                        return 3;
+                    case Diligent::ADAPTER_TYPE_DISCRETE:
+                        return 2;
+                    case Diligent::ADAPTER_TYPE_UNKNOWN:
+                        return 1;
+                    case Diligent::ADAPTER_TYPE_SOFTWARE:
+                    default:
+                        return 0;
+                    }
+                case GpuPreference::Software:
+                    switch (type) {
+                    case Diligent::ADAPTER_TYPE_SOFTWARE:
+                        return 3;
+                    case Diligent::ADAPTER_TYPE_INTEGRATED:
+                        return 2;
+                    case Diligent::ADAPTER_TYPE_DISCRETE:
+                        return 1;
+                    case Diligent::ADAPTER_TYPE_UNKNOWN:
+                    default:
+                        return 0;
+                    }
+                case GpuPreference::Auto:
+                case GpuPreference::Discrete:
                 default:
-                    return 0;
+                    switch (type) {
+                    case Diligent::ADAPTER_TYPE_DISCRETE:
+                        return 3;
+                    case Diligent::ADAPTER_TYPE_INTEGRATED:
+                        return 2;
+                    case Diligent::ADAPTER_TYPE_UNKNOWN:
+                        return 1;
+                    case Diligent::ADAPTER_TYPE_SOFTWARE:
+                    default:
+                        return 0;
+                    }
                 }
             };
 
@@ -652,6 +687,18 @@ namespace viz {
         }
 
     } // namespace
+
+    std::vector<std::uint8_t> VideoSession::acquire_buffer(std::size_t bytes) {
+        std::lock_guard<std::mutex> lock(mutex);
+        while (!free_buffers.empty()) {
+            std::vector<std::uint8_t> buf = std::move(free_buffers.front());
+            free_buffers.pop_front();
+            if (buf.size() == bytes) {
+                return buf;
+            }
+        }
+        return std::vector<std::uint8_t>(bytes, std::uint8_t{0});
+    }
 
     void VideoSession::enqueue(std::vector<std::uint8_t> &&buf) {
         std::unique_lock<std::mutex> lock(mutex);
@@ -683,6 +730,13 @@ namespace viz {
                 if (!write_all_fd(ffmpeg_stdin_fd, frame.data(), frame.size())) {
                     pipe_failed.store(true);
                     cv.notify_all();
+                }
+            }
+
+            {
+                std::lock_guard<std::mutex> lock(mutex);
+                if (!stop_requested && free_buffers.size() < 20) {
+                    free_buffers.push_back(std::move(frame));
                 }
             }
         }
@@ -738,7 +792,7 @@ namespace viz {
     Window::Impl::Impl(const WindowDesc &init_desc) : desc(init_desc) {
         std::setvbuf(stdout, nullptr, _IOLBF, BUFSIZ);
 #if defined(VIZ_PLATFORM_LINUX)
-        if (::access("/dev/nvidiactl", F_OK) == 0) {
+        if ((desc.gpu == GpuPreference::Auto || desc.gpu == GpuPreference::Discrete) && desc.gpu_index < 0 && ::access("/dev/nvidiactl", F_OK) == 0) {
             ::setenv("__NV_PRIME_RENDER_OFFLOAD", "1", 0);
             ::setenv("__GLX_VENDOR_LIBRARY_NAME", "nvidia", 0);
         }
@@ -754,7 +808,20 @@ namespace viz {
             glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         }
 
-        handle = glfwCreateWindow(desc.width, desc.height, desc.title.c_str(), nullptr, nullptr);
+        GLFWmonitor *monitor = nullptr;
+        int win_w = desc.width;
+        int win_h = desc.height;
+        if (desc.fullscreen) {
+            monitor = glfwGetPrimaryMonitor();
+            if (monitor) {
+                if (const GLFWvidmode *mode = glfwGetVideoMode(monitor)) {
+                    win_w = mode->width;
+                    win_h = mode->height;
+                }
+            }
+        }
+
+        handle = glfwCreateWindow(win_w, win_h, desc.title.c_str(), monitor, nullptr);
         if (!handle) {
             release_glfw();
             throw std::runtime_error("Failed to create GLFW window");
@@ -794,7 +861,8 @@ namespace viz {
 
             Diligent::EngineVkCreateInfo engine_ci;
             engine_ci.EnableValidation = desc.validation;
-            engine_ci.AdapterId = pick_best_vk_adapter(factory_vk);
+            engine_ci.AdapterId = pick_vk_adapter(factory_vk, desc.gpu, desc.gpu_index);
+            engine_ci.DynamicHeapSize = 64u * 1024u * 1024u; // 64 MB (default is 8 MB)
 
             factory_vk->CreateDeviceAndContextsVk(engine_ci, &device, &context);
             if (!device || !context) {
@@ -1112,7 +1180,10 @@ namespace viz {
                     const int copy_h = std::min(rec_session->h, static_cast<int>(st_desc.Height));
                     const std::size_t copy_row = static_cast<std::size_t>(copy_w) * 4u;
 
-                    std::vector<std::uint8_t> buf(dst_total, 0u);
+                    std::vector<std::uint8_t> buf = rec_session->acquire_buffer(dst_total);
+                    if (copy_w < rec_session->w || copy_h < rec_session->h) {
+                        std::fill(buf.begin(), buf.end(), std::uint8_t{0});
+                    }
                     const auto *src_bytes = static_cast<const std::uint8_t *>(mapped.pData);
                     for (int y = 0; y < copy_h; ++y) {
                         std::memcpy(buf.data() + static_cast<std::size_t>(y) * dst_row_bytes, src_bytes + static_cast<std::size_t>(y) * static_cast<std::size_t>(mapped.Stride), copy_row);
@@ -1178,7 +1249,10 @@ namespace viz {
         const int copy_h = std::min(rec_session->h, fb_height);
         const std::size_t copy_row = static_cast<std::size_t>(copy_w) * 4u;
 
-        std::vector<std::uint8_t> buf(dst_total, 0u);
+        std::vector<std::uint8_t> buf = rec_session->acquire_buffer(dst_total);
+        if (copy_w < rec_session->w || copy_h < rec_session->h) {
+            std::fill(buf.begin(), buf.end(), std::uint8_t{0});
+        }
         for (int y = 0; y < copy_h; ++y) {
             std::memcpy(buf.data() + static_cast<std::size_t>(y) * dst_row_bytes, bottom_up.data() + static_cast<std::size_t>(fb_height - 1 - y) * src_row_bytes, copy_row);
         }
@@ -1209,7 +1283,10 @@ namespace viz {
                 const int copy_h = std::min(rec_session->h, static_cast<int>(st_desc.Height));
                 const std::size_t copy_row = static_cast<std::size_t>(copy_w) * 4u;
 
-                std::vector<std::uint8_t> buf(dst_total, 0u);
+                std::vector<std::uint8_t> buf = rec_session->acquire_buffer(dst_total);
+                if (copy_w < rec_session->w || copy_h < rec_session->h) {
+                    std::fill(buf.begin(), buf.end(), std::uint8_t{0});
+                }
                 const auto *src_bytes = static_cast<const std::uint8_t *>(mapped.pData);
                 for (int y = 0; y < copy_h; ++y) {
                     std::memcpy(buf.data() + static_cast<std::size_t>(y) * dst_row_bytes, src_bytes + static_cast<std::size_t>(y) * static_cast<std::size_t>(mapped.Stride), copy_row);
@@ -1496,7 +1573,7 @@ namespace viz {
                                         "-crf",
                                         std::to_string(std::clamp(session->desc.crf, 0, 51)),
                                         "-preset",
-                                        "fast",
+                                        "veryfast",
                                     });
         }
         args.push_back(ffmpeg_safe_output_path(session->path));

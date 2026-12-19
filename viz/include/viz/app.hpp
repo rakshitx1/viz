@@ -14,7 +14,10 @@ namespace viz {
         int width = 1280;
         int height = 720;
         Backend backend = Backend::Vulkan;
+        GpuPreference gpu = GpuPreference::Auto;
+        int gpu_index = -1; // >= 0 overrides `gpu` with an exact Vulkan adapter index
         bool vsync = true;
+        bool fullscreen = false;
         float ui_scale = 2.0f;
         Color bg_color = {0.09f, 0.10f, 0.13f, 1.0f};
         bool show_capture_ui = true;

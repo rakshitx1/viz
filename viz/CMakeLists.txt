@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(VizLib VERSION 26.12.1 LANGUAGES CXX)
+project(VizLib VERSION 1.0.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 
@@ -60,11 +60,8 @@ if(VIZ_BUILD_RENDERER)
             $<$<PLATFORM_ID:Windows>:Diligent-GraphicsEngineD3D12-static>
             $<$<PLATFORM_ID:Windows>:Diligent-GraphicsEngineD3D11-static>
 
-            # Diligent Tools & FX
-            Diligent-TextureLoader
-            Diligent-AssetLoader
+            # Diligent Toolsw
             Diligent-Imgui
-            DiligentFX
 
             # System
             glfw

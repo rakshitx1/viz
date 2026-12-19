@@ -4,6 +4,13 @@ namespace viz {
 
     enum class Backend { Vulkan, OpenGL };
 
+    enum class GpuPreference {
+        Auto,         // Discrete -> Integrated -> Software
+        Discrete,     // Dedicated GPU (NVIDIA / AMD)
+        Integrated,   // Integrated GPU (saves power, avoids PCIe PRIME display copy)
+        Software      // CPU rasterizer (e.g. llvmpipe)
+    };
+
     enum class MouseButton { Left = 0, Right = 1, Middle = 2 };
 
     enum class Key {
