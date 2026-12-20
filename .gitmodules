@@ -1,0 +1,12 @@
+[submodule "dependencies/DiligentCore"]
+	path = dependencies/DiligentCore
+	url = https://github.com/DiligentGraphics/DiligentCore.git
+	shallow = true
+[submodule "dependencies/DiligentTools"]
+	path = dependencies/DiligentTools
+	url = https://github.com/DiligentGraphics/DiligentTools.git
+	shallow = true
+[submodule "dependencies/z3"]
+	path = dependencies/z3
+	url = https://github.com/Z3Prover/z3.git
+	shallow = true

@@ -1,0 +1,29 @@
+{
+    "files.associations": {
+        "*.cmake.in": "cmake"
+    },
+    "editor.formatOnSave": true,
+    "C_Cpp.formatting": "clangFormat",
+    "C_Cpp.clang_format_style": "file",
+    "C_Cpp.clang_format_fallbackStyle": "none",
+    "[c]": {
+        "editor.defaultFormatter": "ms-vscode.cpptools"
+    },
+    "[cpp]": {
+        "editor.defaultFormatter": "ms-vscode.cpptools"
+    },
+    "[cmake]": {
+        "editor.defaultFormatter": "cheshirekow.cmake-format"
+    },
+    "cmakeFormat.exePath": "cmake-format",
+    "search.exclude": {
+        "dependencies/Diligent*/**": true,
+        "dependencies/z3/**": true,
+        "build/**": true
+    },
+    "files.watcherExclude": {
+        "**/dependencies/Diligent*/**": true,
+        "**/dependencies/z3/**": true,
+        "**/build/**": true
+    }
+}

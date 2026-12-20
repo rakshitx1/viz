@@ -1,0 +1,45 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+find_dependency(Threads)
+
+if(@VIZ_BUILD_RENDERER@)
+    find_dependency(glfw3 3.3)
+endif()
+
+if(@VIZ_BUILD_RENDERER@ AND NOT @BUILD_SHARED_LIBS@)
+    find_dependency(Vulkan)
+    find_dependency(OpenGL)
+    if(UNIX AND NOT APPLE)
+        find_dependency(X11)
+    endif()
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/VizVendoredArchives.cmake")
+    include("${CMAKE_CURRENT_LIST_DIR}/VizVendoredArchives.cmake")
+endif()
+
+if(@VIZ_BUILD_RENDERER@ AND EXISTS "${CMAKE_CURRENT_LIST_DIR}/VizRendererTargets.cmake")
+    include("${CMAKE_CURRENT_LIST_DIR}/VizRendererTargets.cmake")
+    if(TARGET Viz::Viz)
+        set(Viz_Viz_FOUND TRUE)
+    endif()
+endif()
+
+if(@VIZ_BUILD_SMT@ AND EXISTS "${CMAKE_CURRENT_LIST_DIR}/VizSmtTargets.cmake")
+    include("${CMAKE_CURRENT_LIST_DIR}/VizSmtTargets.cmake")
+    if(TARGET Viz::Smt)
+        set(Viz_Smt_FOUND TRUE)
+    endif()
+endif()
+
+if(TARGET Viz::Viz AND TARGET Viz::Smt)
+    if(NOT TARGET Viz::All)
+        add_library(Viz::All INTERFACE IMPORTED)
+        target_link_libraries(Viz::All INTERFACE Viz::Viz Viz::Smt)
+    endif()
+    set(Viz_All_FOUND TRUE)
+endif()
+
+check_required_components(Viz)
