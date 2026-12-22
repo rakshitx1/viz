@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1780 480" width="100%" height="100%" style="background-color: #0b0f19; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;">
+  <defs>
+    <!-- Soft Drop Shadow Filter -->
+    <filter id="shadow" x="-8%" y="-8%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+
+    <!-- Arrow Markers -->
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-sky" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#818cf8"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#fb923c"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2dd4bf"/>
+    </marker>
+
+    <!-- Dot Grid Pattern -->
+    <pattern id="dot-grid" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#1e293b"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="100%" height="100%" fill="#0b0f19"/>
+  <rect width="100%" height="100%" fill="url(#dot-grid)" opacity="0.6"/>
+
+  <!-- Top Title / Breadcrumb -->
+  <text x="40" y="38" fill="#94a3b8" font-size="12" font-weight="700" letter-spacing="1.5">RENDER PIPELINE &amp; CAPTURE TIMING</text>
+
+  <!-- ==================== CONNECTOR PATHS ==================== -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Q -> S -->
+    <path d="M 190 250 L 233 250" stroke="#64748b" stroke-width="1.75" marker-end="url(#arrow)"/>
+
+    <!-- S -> B2 (2D) -->
+    <path d="M 295 215 L 295 177 Q 295 165 307 165 L 403 165" stroke="#38bdf8" stroke-width="1.75" marker-end="url(#arrow-sky)"/>
+
+    <!-- S -> B3 (3D) -->
+    <path d="M 295 285 L 295 323 Q 295 335 307 335 L 403 335" stroke="#818cf8" stroke-width="1.75" marker-end="url(#arrow-indigo)"/>
+
+    <!-- B2 -> L -->
+    <path d="M 715 165 L 745 165 Q 757 165 757 177 L 757 230 Q 757 240 767 240 L 778 240" stroke="#64748b" stroke-width="1.75" marker-end="url(#arrow)"/>
+
+    <!-- B3 -> L -->
+    <path d="M 715 335 L 745 335 Q 757 335 757 323 L 757 270 Q 757 260 767 260 L 778 260" stroke="#64748b" stroke-width="1.75" marker-end="url(#arrow)"/>
+
+    <!-- L -> UI -->
+    <path d="M 1030 250 L 1073 250" stroke="#64748b" stroke-width="1.75" marker-end="url(#arrow)"/>
+
+    <!-- UI -> CAP -->
+    <path d="M 1255 250 L 1283 250" stroke="#64748b" stroke-width="1.75" marker-end="url(#arrow)"/>
+
+    <!-- CAP -> C1 (include_ui = false) -->
+    <path d="M 1350 215 L 1350 177 Q 1350 165 1362 165 L 1528 165" stroke="#fb923c" stroke-width="1.75" marker-end="url(#arrow-amber)"/>
+
+    <!-- CAP -> C2 (include_ui = true) -->
+    <path d="M 1350 285 L 1350 323 Q 1350 335 1362 335 L 1528 335" stroke="#2dd4bf" stroke-width="1.75" marker-end="url(#arrow-teal)"/>
+  </g>
+
+  <!-- ==================== CONNECTOR BADGES ==================== -->
+  <!-- S -> B2 (2D) -->
+  <g transform="translate(350, 165)">
+    <rect x="-18" y="-10" width="36" height="20" rx="10" fill="#082f49" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="0" y="4" fill="#bae6fd" font-size="11" font-weight="700" text-anchor="middle">2D</text>
+  </g>
+
+  <!-- S -> B3 (3D) -->
+  <g transform="translate(350, 335)">
+    <rect x="-18" y="-10" width="36" height="20" rx="10" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.2"/>
+    <text x="0" y="4" fill="#c7d2fe" font-size="11" font-weight="700" text-anchor="middle">3D</text>
+  </g>
+
+  <!-- CAP -> C1 (include_ui = false) -->
+  <g transform="translate(1440, 165)">
+    <rect x="-66" y="-10" width="132" height="20" rx="10" fill="#2c140e" stroke="#fb923c" stroke-width="1.2"/>
+    <text x="0" y="4" fill="#fed7aa" font-size="10.5" font-weight="600" text-anchor="middle">include_ui = false</text>
+  </g>
+
+  <!-- CAP -> C2 (include_ui = true) -->
+  <g transform="translate(1440, 335)">
+    <rect x="-63" y="-10" width="126" height="20" rx="10" fill="#042f2e" stroke="#2dd4bf" stroke-width="1.2"/>
+    <text x="0" y="4" fill="#99f6e4" font-size="10.5" font-weight="600" text-anchor="middle">include_ui = true</text>
+  </g>
+
+  <!-- ==================== FLOWCHART NODES ==================== -->
+
+  <!-- Node Q: app.draw.* calls -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="226" width="150" height="48" rx="8" fill="#0f2438" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="115" y="255" fill="#e0f2fe" font-size="12.5" font-weight="600" text-anchor="middle">app.draw.* calls</text>
+  </g>
+
+  <!-- Node S: Camera Mode (Decision) -->
+  <g filter="url(#shadow)">
+    <polygon points="295,215 355,250 295,285 235,250" fill="#2e1065" stroke="#c084fc" stroke-width="1.5"/>
+    <text x="295" y="254" fill="#f3e8ff" font-size="11.5" font-weight="700" text-anchor="middle">Camera Mode</text>
+  </g>
+
+  <!-- Node B2: 2D Pipeline -->
+  <g filter="url(#shadow)">
+    <rect x="405" y="138" width="310" height="54" rx="8" fill="#082842" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="560" y="170" fill="#bae6fd" font-size="11.5" font-weight="600" text-anchor="middle">Textured quads → 2D Tris → 2D Lines</text>
+  </g>
+
+  <!-- Node B3: 3D Pipeline -->
+  <g filter="url(#shadow)">
+    <rect x="405" y="306" width="310" height="58" rx="8" fill="#181838" stroke="#818cf8" stroke-width="1.5"/>
+    <text x="560" y="329" fill="#e0e7ff" font-size="11" font-weight="600" text-anchor="middle">Opaque Lit → Opaque Tris → Opaque Lines</text>
+    <text x="560" y="347" fill="#a5b4fc" font-size="10.5" text-anchor="middle">→ Back-to-Front Sorted Alpha</text>
+  </g>
+
+  <!-- Node L: Projected label text -->
+  <g filter="url(#shadow)">
+    <rect x="780" y="224" width="250" height="52" rx="8" fill="#132337" stroke="#60a5fa" stroke-width="1.5"/>
+    <text x="905" y="255" fill="#e0f2fe" font-size="12" font-weight="600" text-anchor="middle">Projected label_2d / label_3d text</text>
+  </g>
+
+  <!-- Node UI: ImGui pass -->
+  <g filter="url(#shadow)">
+    <rect x="1075" y="226" width="180" height="48" rx="8" fill="#063b2e" stroke="#34d399" stroke-width="1.5"/>
+    <text x="1165" y="255" fill="#ecfdf5" font-size="12" font-weight="600" text-anchor="middle">viz::ui::* ImGui pass</text>
+  </g>
+
+  <!-- Node CAP: Capture Timing (Decision) -->
+  <g filter="url(#shadow)">
+    <polygon points="1350,215 1415,250 1350,285 1285,250" fill="#2e1065" stroke="#c084fc" stroke-width="1.5"/>
+    <text x="1350" y="254" fill="#f3e8ff" font-size="11.5" font-weight="700" text-anchor="middle">Capture Timing</text>
+  </g>
+
+  <!-- Node C1: GPU Readback BEFORE ImGui -->
+  <g filter="url(#shadow)">
+    <rect x="1530" y="138" width="210" height="54" rx="8" fill="#2a140f" stroke="#fb923c" stroke-width="1.5"/>
+    <text x="1635" y="160" fill="#fed7aa" font-size="11.5" font-weight="600" text-anchor="middle">GPU readback</text>
+    <text x="1635" y="177" fill="#f97316" font-size="11" font-weight="700" text-anchor="middle">BEFORE ImGui</text>
+  </g>
+
+  <!-- Node C2: GPU Readback AFTER ImGui -->
+  <g filter="url(#shadow)">
+    <rect x="1530" y="308" width="210" height="54" rx="8" fill="#042f2e" stroke="#2dd4bf" stroke-width="1.5"/>
+    <text x="1635" y="330" fill="#ccfbf1" font-size="11.5" font-weight="600" text-anchor="middle">GPU readback</text>
+    <text x="1635" y="347" fill="#14b8a6" font-size="11" font-weight="700" text-anchor="middle">AFTER ImGui</text>
+  </g>
+</svg>

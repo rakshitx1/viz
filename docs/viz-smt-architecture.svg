@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 820" width="100%" height="100%" style="background-color: #0b0f19; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;">
+  <defs>
+    <!-- Soft Drop Shadow Filter -->
+    <filter id="shadow" x="-8%" y="-8%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+
+    <!-- Arrow Markers -->
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrow-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f43f5e"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#c084fc"/>
+    </marker>
+
+    <!-- Dot Grid Pattern -->
+    <pattern id="dot-grid" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#1e293b"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="100%" height="100%" fill="#0b0f19"/>
+  <rect width="100%" height="100%" fill="url(#dot-grid)" opacity="0.6"/>
+
+  <!-- Top Title / Category Header -->
+  <text x="40" y="38" fill="#94a3b8" font-size="12" font-weight="700" letter-spacing="1.5">SMT SOLVER ARCHITECTURE &amp; EXECUTION PIPELINE</text>
+
+  <!-- ==================== FLOWCHART CONNECTORS ==================== -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- DSL -> PARSE -->
+    <path d="M 360 144 L 360 188" stroke="#64748b" stroke-width="1.75" marker-end="url(#arrow)"/>
+
+    <!-- PARSE -> TBL -->
+    <path d="M 360 236 L 360 263 Q 360 275 375 275 L 525 275 Q 540 275 540 287" stroke="#64748b" stroke-width="1.75" marker-end="url(#arrow)"/>
+
+    <!-- CPP -> TBL -->
+    <path d="M 840 240 L 840 263 Q 840 275 825 275 L 675 275 Q 660 275 660 287" stroke="#64748b" stroke-width="1.75" marker-end="url(#arrow)"/>
+
+    <!-- TBL -> ADD -->
+    <path d="M 600 337 L 600 377" stroke="#64748b" stroke-width="1.75" marker-end="url(#arrow)"/>
+
+    <!-- ADD -> SOLVE -->
+    <path d="M 600 427 L 600 474" stroke="#64748b" stroke-width="1.75" marker-end="url(#arrow)"/>
+
+    <!-- SOLVE -> SAT (Valid model) -->
+    <path d="M 460 513 L 215 513 Q 200 513 200 528 L 200 673" stroke="#34d399" stroke-width="1.75" marker-end="url(#arrow-emerald)"/>
+
+    <!-- SOLVE -> UNSAT (Impossible) -->
+    <path d="M 585 546 L 585 576 Q 585 588 573 588 L 487 588 Q 475 588 475 600 L 475 681" stroke="#f43f5e" stroke-width="1.75" marker-end="url(#arrow-rose)"/>
+
+    <!-- SOLVE -> UNK (Timeout or interrupt) -->
+    <path d="M 615 546 L 615 576 Q 615 588 627 588 L 663 588 Q 675 588 675 600 L 675 681" stroke="#fbbf24" stroke-width="1.75" marker-end="url(#arrow-amber)"/>
+
+    <!-- SOLVE -> ERR (Sort, syntax, or solver mismatch) -->
+    <path d="M 740 513 L 945 513 Q 960 513 960 528 L 960 681" stroke="#c084fc" stroke-width="1.75" marker-end="url(#arrow-purple)"/>
+
+    <!-- SAT -> ADD (Incremental tightening loop) -->
+    <path d="M 60 713 L 42 713 Q 30 713 30 701 L 30 415 Q 30 403 42 403 L 473 403" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow-cyan)"/>
+  </g>
+
+  <!-- ==================== CONNECTOR LABELS ==================== -->
+  <!-- SOLVE -> SAT: Valid model -->
+  <g transform="translate(325, 513)">
+    <rect x="-48" y="-10" width="96" height="20" rx="10" fill="#062e22" stroke="#34d399" stroke-width="1.2"/>
+    <text x="0" y="4" fill="#a7f3d0" font-size="10.5" font-weight="600" text-anchor="middle">Valid model</text>
+  </g>
+
+  <!-- SOLVE -> UNSAT: Impossible -->
+  <g transform="translate(475, 623)">
+    <rect x="-44" y="-10" width="88" height="20" rx="10" fill="#2a1215" stroke="#f43f5e" stroke-width="1.2"/>
+    <text x="0" y="4" fill="#fecdd3" font-size="10.5" font-weight="600" text-anchor="middle">Impossible</text>
+  </g>
+
+  <!-- SOLVE -> UNK: Timeout or interrupt -->
+  <g transform="translate(675, 623)">
+    <rect x="-74" y="-10" width="148" height="20" rx="10" fill="#291804" stroke="#fbbf24" stroke-width="1.2"/>
+    <text x="0" y="4" fill="#fef08a" font-size="10.5" font-weight="600" text-anchor="middle">Timeout or interrupt</text>
+  </g>
+
+  <!-- SOLVE -> ERR: Sort, syntax, or solver mismatch -->
+  <g transform="translate(850, 513)">
+    <rect x="-115" y="-10" width="230" height="20" rx="10" fill="#241238" stroke="#c084fc" stroke-width="1.2"/>
+    <text x="0" y="4" fill="#f3e8ff" font-size="10.5" font-weight="600" text-anchor="middle">Sort, syntax, or solver mismatch</text>
+  </g>
+
+  <!-- SAT -> ADD Loop: Incremental tightening -->
+  <g transform="translate(245, 403)">
+    <rect x="-82" y="-10" width="164" height="20" rx="10" fill="#082f49" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="0" y="4" fill="#bae6fd" font-size="10.5" font-weight="600" text-anchor="middle">Incremental tightening</text>
+  </g>
+
+  <!-- ==================== FLOWCHART NODES ==================== -->
+
+  <!-- Node DSL: High Level String/English Input (Shifted down to y=90 for generous margin) -->
+  <g filter="url(#shadow)">
+    <rect x="195" y="90" width="330" height="54" rx="8" fill="#042a2b" stroke="#2dd4bf" stroke-width="1.5"/>
+    <text x="360" y="111" fill="#ccfbf1" font-size="11.5" font-weight="600" text-anchor="middle">DSL / English:</text>
+    <text x="360" y="129" fill="#5eead4" font-size="11" text-anchor="middle">add('x belongto integer; x + y &gt; 5')</text>
+  </g>
+
+  <!-- Node PARSE: Parser Pipeline -->
+  <g filter="url(#shadow)">
+    <rect x="230" y="190" width="260" height="46" rx="8" fill="#171e38" stroke="#818cf8" stroke-width="1.5"/>
+    <text x="360" y="218" fill="#e0e7ff" font-size="12" font-weight="600" text-anchor="middle">English Rewriter + Pratt Parser</text>
+  </g>
+
+  <!-- Node CPP: Native C++ Expr API -->
+  <g filter="url(#shadow)">
+    <rect x="680" y="186" width="320" height="54" rx="8" fill="#0f2438" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="840" y="208" fill="#e0f2fe" font-size="12" font-weight="600" text-anchor="middle">C++ Expr API:</text>
+    <text x="840" y="226" fill="#7dd3fc" font-size="11.5" text-anchor="middle">int_var, +, ==, distinct, ite</text>
+  </g>
+
+  <!-- Node TBL: Shared Symbol Table -->
+  <g filter="url(#shadow)">
+    <rect x="460" y="289" width="280" height="48" rx="8" fill="#162038" stroke="#60a5fa" stroke-width="1.5"/>
+    <text x="600" y="318" fill="#dbeafe" font-size="12.5" font-weight="600" text-anchor="middle">Shared Symbol Table (named_vars)</text>
+  </g>
+
+  <!-- Node ADD: Solver Stack Operations -->
+  <g filter="url(#shadow)">
+    <rect x="475" y="379" width="250" height="48" rx="8" fill="#132742" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="600" y="408" fill="#e0f2fe" font-size="13" font-weight="700" text-anchor="middle">Solver::add() / push() / pop()</text>
+  </g>
+
+  <!-- Node SOLVE: Decision Diamond -->
+  <g filter="url(#shadow)">
+    <polygon points="600,476 740,513 600,550 460,513" fill="#2e1065" stroke="#c084fc" stroke-width="1.5"/>
+    <text x="600" y="518" fill="#f3e8ff" font-size="12.5" font-weight="700" text-anchor="middle">solve() or solve(assumptions)</text>
+  </g>
+
+  <!-- Node SAT: Satisfiable & Model Extraction -->
+  <g filter="url(#shadow)">
+    <rect x="60" y="675" width="280" height="76" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="1.75"/>
+    <text x="200" y="698" fill="#ecfdf5" font-size="13" font-weight="700" text-anchor="middle">Status::Sat</text>
+    <text x="200" y="718" fill="#a7f3d0" font-size="10.5" text-anchor="middle">get_int / get_real / get_bool / get_bv</text>
+    <text x="200" y="736" fill="#6ee7b7" font-size="10" font-family="sans-serif" text-anchor="middle">(by Expr or name)</text>
+  </g>
+
+  <!-- Node UNSAT: Unsatisfiable -->
+  <g filter="url(#shadow)">
+    <rect x="400" y="683" width="150" height="60" rx="8" fill="#361118" stroke="#f43f5e" stroke-width="1.5"/>
+    <text x="475" y="718" fill="#ffe4e6" font-size="13" font-weight="700" text-anchor="middle">Status::Unsat</text>
+  </g>
+
+  <!-- Node UNK: Timeout / Unknown -->
+  <g filter="url(#shadow)">
+    <rect x="595" y="683" width="160" height="60" rx="8" fill="#38230b" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="675" y="718" fill="#fef3c7" font-size="13" font-weight="700" text-anchor="middle">Status::Unknown</text>
+  </g>
+
+  <!-- Node ERR: Error & Diagnostics -->
+  <g filter="url(#shadow)">
+    <rect x="855" y="683" width="210" height="60" rx="8" fill="#2d1238" stroke="#c084fc" stroke-width="1.5"/>
+    <text x="960" y="708" fill="#fae8ff" font-size="12.5" font-weight="700" text-anchor="middle">Status::Error</text>
+    <text x="960" y="727" fill="#e9d5ff" font-size="11" text-anchor="middle">last_error()</text>
+  </g>
+</svg>

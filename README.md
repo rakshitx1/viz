@@ -6,6 +6,8 @@ It is designed with an Arduino-like setup + single-loop philosophy: minimal boil
 
 > **Platform Support:** Currently targets **Linux**.
 
+**[Complete API Reference & Architecture Guide](docs/README.md)** | **[Cheat Sheet](docs/README.md#vizviz-task-cheat-sheet)**
+
 ---
 
 ## Gallery
@@ -87,31 +89,14 @@ It is designed with an Arduino-like setup + single-loop philosophy: minimal boil
 
 ```text
 viz/
-├── cmake/                      # Package configuration templates (VizConfig.cmake.in)
-├── dependencies/               # Submodules (DiligentCore, DiligentTools, Z3)
-├── examples/                   # Interactive demo suite & gallery generator
-│   ├── main.cpp                # Interactive demo launcher entrypoint & menu loop
-│   ├── demo.hpp                # Modular demo registry
-│   ├── curves.cpp              # 2D/3D parametric curves & Catmull-Rom splines
-│   ├── gradient.cpp            # 3D surface optimization & 2D heatmap/gradient field
-│   ├── plotting.cpp            # imshow_2d, viz::Texture, colormaps, axes & colorbar
-│   ├── smt_packer.cpp          # Z3 2D/3D interactive box packer
-│   ├── smt_nqueens.cpp         # Interactive N-Queens constraint solver
-│   ├── wave.cpp                # 3D surface ripples & 2D vector field
-│   └── gallery.cpp             # Headless PNG/MP4 gallery asset generator
-├── tests/                      # SMT unit tests, golden render tests & install smoke test
+├── docs/           # Documentation, cheat sheets & architecture diagrams
+├── examples/       # Interactive demo suite (waves, curves, SMT solver)
+├── tests/          # Unit tests, golden render tests & install smoke tests
 ├── viz/
-│   ├── include/viz/            # Public, dependency-free headers
-│   │   ├── app.hpp             # High-level application runner & capture hooks
-│   │   ├── camera.hpp          # 2D ortho & 3D orbit cameras + ray picking
-│   │   ├── renderer.hpp        # 2D/3D batch renderer & viz::Texture
-│   │   ├── smt.hpp             # Z3 SMT/SAT wrapper
-│   │   ├── types.hpp           # Colors, colormaps, vectors, rays, input keys
-│   │   ├── ui.hpp              # Dear ImGui wrapper
-│   │   ├── viz.hpp             # Umbrella header
-│   │   └── window.hpp          # GLFW window, swapchain & async capture
-│   └── src/                    # Implementations (Diligent/Z3 private)
-└── run.sh                      # Unified build, test, and install script
+│   ├── include/    # Public, dependency-encapsulated C++ headers
+│   └── src/        # Private implementations (Diligent Engine & Z3)
+├── dependencies/   # Vendored submodules (DiligentCore, DiligentTools, Z3)
+└── run.sh          # Unified build, test, and install script
 ```
 
 ---
@@ -193,6 +178,20 @@ Other:
 # Verify static and shared external find_package(Viz) installs end-to-end
 ./tests/smoke_install.sh
 ```
+
+---
+
+## Documentation
+
+Full architectural deep-dives, lifecycle flowcharts, and complete method references are in [docs/README.md](docs/README.md).
+
+| Guide | Content | Direct Link |
+|---|---|---|
+| **`Viz::Viz` Rendering** | `App::step()` frame lifecycle, 2D/3D batch renderer, cameras, picking, textures, and capture timing | [Read Guide](docs/README.md#part-1-vizviz-namespace-viz) |
+| **`Viz::Viz` Cheat Sheet** | Common recipes: headless rendering, custom shaders, screenshots, alpha sorting, mouse picking | [View Cheat Sheet](docs/README.md#vizviz-task-cheat-sheet) |
+| **`Viz::Smt` Solver** | Z3 wrapper, non-throwing errors, symbol tables, and infix Math / English string DSL | [Read Guide](docs/README.md#part-2-vizsmt-namespace-vizsmt-vizsmthpp) |
+| **`Viz::Smt` Cheat Sheet** | Common recipes: variable types, string parsing, incremental assumptions, timeouts | [View Cheat Sheet](docs/README.md#vizsmt-task-cheat-sheet) |
+| **CMake Integration** | Zero header leakage, component selection (`Viz::Viz`, `Viz::Smt`, `Viz::All`) | [View Setup](docs/README.md#viz-api-reference-vizviz--vizsmt) |
 
 ---
 
