@@ -3,11 +3,13 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace viz::smt {
 
 enum class Status { Sat, Unsat, Unknown, Error };
+enum class Sort { Bool, Int, Real };
 
 class Solver;
 
@@ -181,6 +183,8 @@ public:
     Solver(Solver&&) noexcept;
     Solver& operator=(Solver&&) noexcept;
 
+    void set_default_sort(Sort sort);
+
     Expr bool_var(const std::string& name);
     Expr int_var(const std::string& name);
     Expr real_var(const std::string& name);
@@ -191,11 +195,16 @@ public:
     Expr real_val(double v);
     Expr bv_val(std::uint64_t v, unsigned bits);
 
-    void set_timeout(unsigned ms);
+    bool has_var(const std::string& name) const;
+    Expr var(const std::string& name) const;
 
+    Expr expr(std::string_view dsl);
+
+    void set_timeout(unsigned ms);
     void interrupt();
 
     void add(const Expr& constraint);
+    void add(std::string_view dsl);
     void push();
     void pop();
     void reset();
@@ -208,6 +217,12 @@ public:
     std::int64_t get_int(const Expr& e) const;
     double get_real(const Expr& e) const;
     std::uint64_t get_bv(const Expr& e) const;
+
+    bool get_bool(const std::string& name) const;
+    std::int64_t get_int(const std::string& name) const;
+    double get_real(const std::string& name) const;
+    std::uint64_t get_bv(const std::string& name) const;
+
     std::string model_string() const;
 
 private:

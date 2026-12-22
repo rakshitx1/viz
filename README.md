@@ -78,7 +78,7 @@ It is designed with an Arduino-like setup + single-loop philosophy: minimal boil
   - **Zero Boilerplate UI & Hotkeys:** Automatic `F12` screenshot, `F9` recording toggle, top-right ImGui `Shot (F12)` / `Rec (F9)` bar, live `Saving...` status, and non-blocking window close while background saves finish.
 - **Headless & Multi-GPU Support:** Display-less offscreen Vulkan rendering (`headless = true`) with framebuffer readback, plus automatic discrete/integrated/software Vulkan adapter selection (`GpuPreference`).
 - **Interactive Picking:** Built-in 2D screen-to-world conversion, 3D ray generation, and ray-vs-box / ray-vs-plane / ray-vs-sphere intersection queries.
-- **SMT/SAT Integration (`Viz::Smt`):** First-class Z3 C++17 expression builder for Boolean SAT, integer/real/bitvector arithmetic, cardinality constraints (`distinct`, `at_most_one`, `sum`), timeouts (`set_timeout`), cancellation (`interrupt()`), and non-throwing `Status::Error` reporting.
+- **SMT/SAT Integration (`Viz::Smt`):** First-class Z3 C++17 expression builder **and** infix math / controlled-English DSL (`s.add("x belongto integer; 0 <= x < y")`, `s.expr(...)`, named `get_int("x")`) for Boolean SAT, integer/real/bitvector arithmetic, cardinality constraints (`distinct`, `at_most_one`, `sum`), timeouts (`set_timeout`), cancellation (`interrupt()`), and non-throwing `Status::Error` reporting.
 - **3-Way Modular Consumption:** Consume **just the visualizer** (`Viz::Viz`), **just the SMT solver** (`Viz::Smt`, zero graphics deps for headless servers), or **both** (`Viz::All`).
 
 ---
